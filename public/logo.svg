@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 120" role="img" aria-labelledby="title desc">
+  <title id="title">EURABYTE</title><desc id="desc">EURABYTE abstract forward-moving E symbol and wordmark</desc>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35D6C4"/><stop offset=".48" stop-color="#168DFF"/><stop offset="1" stop-color="#675BFF"/></linearGradient>
+  </defs>
+  <g transform="translate(12 10)">
+    <path d="M12 26 54 4h45L56 27h39L53 50h42L53 73h46L55 96H10l43-24H15l40-22H16l40-23H12z" fill="url(#g)"/>
+    <path d="M17 82h39L32 96H10z" fill="#35D6C4" opacity=".75"/>
+  </g>
+  <text x="140" y="81" fill="#101827" font-family="Arial,Helvetica,sans-serif" font-size="66" font-weight="800" letter-spacing="-2">EURABYTE</text>
+</svg>
