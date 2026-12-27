@@ -34,3 +34,10 @@ Official references:
 
 ## Sandbox credential verification
 The first real OAuth request returned HTTP 401. Both Preview values were then replaced directly from the same Sandbox app, with Production values untouched. Rebuild to verify the corrected credentials; no payment is initiated.
+
+## Verified Sandbox pilot results
+- Corrected matching Sandbox credentials in Preview; authenticated against PayPal successfully (OAuth, plans, webhooks read permissions).
+- OrderFlow Sandbox product PROD-8X0033137W254452A and active monthly plan P-17S60309WV3612938NMYV57A were created and re-read at EUR 49.00 / month. This price was verified using the Supabase SQL connector; the preview Data API returned 401, even after updating the preview publishable key. A one-time explicitly sandbox-only quote was therefore used for provisioning. Do not use this quote as a production price fallback.
+- Provisioning flag disabled following successful creation. No buyer subscription or payment occurred.
+- Sandbox-only webhook verification endpoint staged with default-disabled flag. It verifies signatures but does not persist events or activate workspaces; registration and actual event delivery tests are pending. Do not use this route for live payments.
+- Continue with private transactional payment/event storage, real sandbox subscription creation/approval, entitlement isolation and dynamic price API remediation before live deployment.
