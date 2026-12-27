@@ -18,7 +18,7 @@ export async function provisionPilot(env=process.env,request=fetch){
  const call=async(path,body,requestId,allowMissing=false)=>{
   const res=await request(c.base+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,Accept:"application/json",...(body?{"Content-Type":"application/json",Prefer:"return=representation","PayPal-Request-Id":requestId}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(12000)});
   if(allowMissing&&res.status===404)return null;
-  if(!res.ok)throw Error("Sandbox API request failed ("+res.status+").");
+  if(!res.ok){let codes=[];try{const data=await res.json();codes=[data.name,...(Array.isArray(data.details)?data.details.map(d=>d.issue):[])].filter(x=>typeof x==="string"&&/^[A-Z0-9_]{1,80}$/.test(x));}catch{}throw Error("Sandbox API "+(body?"POST":"GET")+" "+path.split("?")[0]+" failed ("+res.status+"): "+codes.join(", "));}
   return res.json();
  };
  let product=await call("/v1/catalogs/products/"+productId,undefined,undefined,true);
