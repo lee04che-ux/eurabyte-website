@@ -10,7 +10,7 @@ export async function provisionPilot(env=process.env,request=fetch){
  if(url.hostname!=="xcbxtyouiyswewvxpvgn.supabase.co"||url.protocol!=="https:")throw Error("Unexpected price database.");
  const publicKey=env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
  if(!publicKey)throw Error("Price database credentials missing.");
- const pricing=await request(url.origin+"/rest/v1/product_prices?select=amount_minor,currency&product_slug=eq.orderflow&currency=eq.EUR&active=eq.true",{headers:{apikey:publicKey,Authorization:"Bearer "+publicKey},redirect:"error",signal:AbortSignal.timeout(12000)});
+ const pricing=await request(url.origin+"/rest/v1/product_prices?select=amount_minor,currency&product_slug=eq.orderflow&currency=eq.EUR&active=eq.true",{headers:{apikey:publicKey,...(publicKey.startsWith("eyJ")?{Authorization:"Bearer "+publicKey}:{})},redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!pricing.ok)throw Error("Price query failed ("+pricing.status+").");
  const rows=await pricing.json();
  if(!Array.isArray(rows)||rows.length!==1||rows[0].currency!=="EUR"||!Number.isSafeInteger(rows[0].amount_minor)||rows[0].amount_minor<=0)throw Error("OrderFlow test price is unavailable or ambiguous.");
