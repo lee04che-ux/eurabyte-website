@@ -1,13 +1,11 @@
+"use client";
 import Link from "next/link";
-export default function Header() {
-  return <header style={{borderBottom:"1px solid #edf0f2",background:"#ffffffed",position:"sticky",top:0,zIndex:20,backdropFilter:"blur(12px)"}}>
-    <div className="container" style={{height:76,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-      <Link href="/" aria-label="EURABYTE home" style={{display:"flex",alignItems:"center",gap:10}}><img src="/logo.svg" alt="EURABYTE" style={{width:196,height:"auto",display:"block"}} /></Link>
-      <nav className="desktop-nav" style={{display:"flex",gap:27,alignItems:"center"}}>
-        <a className="navlink" href="/#services">Services</a><a className="navlink" href="/#industries">Industries</a><a className="navlink" href="/#work">Our work</a><a className="navlink" href="/#about">About</a><Link className="navlink" href="/login">Sign in</Link>
-        <Link className="btn btn-dark" href="/contact" style={{padding:"11px 16px",fontSize:13}}>Discuss a project ↗</Link>
-      </nav>
-      <Link className="btn btn-dark" href="/login" style={{padding:"10px 13px",fontSize:12}}>Sign in</Link>
-    </div>
-  </header>;
+import {useEffect,useState} from "react";
+import {supabaseBrowser} from "@/lib/supabaseBrowser";
+import {UserRound,ChevronDown,Menu,LayoutDashboard,LogOut} from "lucide-react";
+import styles from "./Header.module.css";
+export default function Header(){
+ const [email,setEmail]=useState<string|null>(null);
+ useEffect(()=>{let active=true;try{const client=supabaseBrowser();client.auth.getUser().then(({data})=>{if(active)setEmail(data.user?.email??null);}).catch(()=>{});const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{if(active)setEmail(session?.user.email??null);});return()=>{active=false;subscription.unsubscribe();};}catch{return()=>{active=false;};}},[]);
+ return <header className={styles.header}><div className={styles.inner}><Link href="/" aria-label="EURABYTE home" className={styles.logo}><img src="/logo.svg" alt="EURABYTE" width={172}/></Link><nav className={styles.nav} aria-label="Main navigation"><a href="/#services">Services</a><a href="/#products">Products</a><a href="/#work">Our work</a><a href="/#about">About</a></nav><div className={styles.actions}><Link href="/contact" className={styles.contact}>Let's talk ↗</Link>{email?<details className={styles.dropdown}><summary aria-label="Account menu"><span className={styles.avatar}>{email.charAt(0).toUpperCase()}</span><span className={styles.accountLabel}>My account</span><ChevronDown size={15}/></summary><div className={styles.pop}><small>{email}</small><Link href="/dashboard"><LayoutDashboard size={16}/> Dashboard</Link><Link href="/dashboard#applications">My applications</Link><Link href="/dashboard#account">Profile</Link><form action="/auth/logout" method="post"><button><LogOut size={16}/> Sign out</button></form></div></details>:<Link href="/login" className={styles.signin}><UserRound size={17}/> Sign in</Link>}<details className={styles.mobile}><summary aria-label="Navigation menu"><Menu size={22}/></summary><nav className={styles.pop}><a href="/#services">Services</a><a href="/#products">Products</a><a href="/#work">Our work</a><a href="/#about">About</a><Link href="/contact">Contact</Link></nav></details></div></div></header>;
 }
