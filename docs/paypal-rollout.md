@@ -31,3 +31,6 @@ Official references:
 - https://developer.paypal.com/subscriptions/webhooks/
 - https://developer.paypal.com/api/webhooks/v1/verify-webhook-signature-post
 - https://vercel.com/docs/environment-variables/managing-environment-variables
+
+## Sandbox credential verification
+The first real OAuth request returned HTTP 401. Both Preview values were then replaced directly from the same Sandbox app, with Production values untouched. Rebuild to verify the corrected credentials; no payment is initiated.
