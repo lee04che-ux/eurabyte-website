@@ -1,6 +1,6 @@
 import {createServerClient,type CookieOptions} from "@supabase/ssr";
 import {cookies} from "next/headers";
-import {type Workspace,validSubdomain,workspaceActive,MAX_WORKSPACE_RECORDS} from "./subscriptions";
+import {type Workspace,validSubdomain,tenantLabel,tenantHostname,workspaceActive,MAX_WORKSPACE_RECORDS} from "./subscriptions";
 import type {Row} from "./workspace";
 
 export function sandboxEnabled(){return process.env.VERCEL_ENV==="preview"&&process.env.EURABYTE_DEMO_CHECKOUT==="true"&&!!process.env.EURABYTE_SANDBOX_CHECKOUT_TOKEN}
@@ -31,6 +31,7 @@ export async function rowsFor(client:CustomerClient,w:Workspace):Promise<Row[]>{
  return data.map(r=>({id:r.id,data:r.payload,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at}));
 }
 export function isSameOrigin(request:Request){
- const origin=request.headers.get("origin");const url=new URL(request.url);
- return !!origin&&origin===url.origin&&request.headers.get("content-type")?.toLowerCase().includes("application/json");
+ const origin=request.headers.get("origin");const url=new URL(request.url);const label=tenantLabel(request.headers,url.hostname);
+ const expected=label?"https://"+tenantHostname({subdomain:label}):url.origin;
+ return !!origin&&origin===expected&&request.headers.get("content-type")?.toLowerCase().includes("application/json");
 }

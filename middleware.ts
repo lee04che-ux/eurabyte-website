@@ -1,19 +1,17 @@
+import {tenantLabel} from "./lib/subscriptions";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function middleware(request: NextRequest) {
   const path=request.nextUrl.pathname;
-  const host=(request.headers.get("host")||request.nextUrl.hostname).toLowerCase().replace(/:\d+$/,"");
-  const suffix=".apps.eurabyte.com";
-  let rewrite:URL|undefined;
-  if(host.endsWith(suffix)){
-    const label=host.slice(0,-suffix.length);
-    if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(label))return new NextResponse("Workspace not found",{status:404});
+  const label=tenantLabel(request.headers,request.nextUrl.hostname);
+  if(label){
+    const origin="https://"+label+".apps.eurabyte.com";
     const target="/workspace/tenant/"+label;
-    if(path==="/"){rewrite=new URL(request.url);rewrite.pathname=target;}
+    if(path==="/"){const response=NextResponse.redirect(new URL(target,origin));response.headers.set("Cache-Control","private, no-store");return response;}
     else if(path==="/login"){
       if(request.nextUrl.searchParams.get("next")!==target){
-        const login=new URL("/login",request.url);login.searchParams.set("next",target);
+        const login=new URL("/login",origin);login.searchParams.set("next",target);
         return NextResponse.redirect(login);
       }
     }
@@ -23,7 +21,7 @@ export async function middleware(request: NextRequest) {
   }else if(!/^(?:\/$|\/(?:products|contact|dashboard|workspace|checkout|login|api\/subscriptions|api\/workspaces)(?:\/|$))/.test(path)){
     return NextResponse.next();
   }
-  const makeResponse=()=>rewrite?NextResponse.rewrite(rewrite,{request}):NextResponse.next({request});
+  const makeResponse=()=>NextResponse.next({request});
   let response=makeResponse();
   const client=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{
     cookies:{
