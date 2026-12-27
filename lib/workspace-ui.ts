@@ -1,0 +1,53 @@
+import {example,validate,type Module,type Row,type Fields} from "./workspace";
+export const quickFields:Record<string,string[]>={order:["lines"],quote:["discount","tax"],pay:["invoice"],procure:["qty"],lead:["fit","urgency","permission"],follow:["delay","permission"],review:["completed","permission"],retain:["cutoff","permission"],connect:["permission"],chat:["kind","subject"],book:["start","duration"],stock:["reserved","threshold"],insight:["sales","cost"],team:["start","end"],web:["code","ms"],social:["channel","time"],voice:["urgency"]};
+export const lineSchemas:Record<string,{key:string;columns:string[];types:string[]}>={order:{key:"lines",columns:["Item reference","Quantity","Unit price","Expected price"],types:["text","number","number","number"]},quote:{key:"lines",columns:["Item","Quantity","Unit price"],types:["text","number","number"]},pay:{key:"payments",columns:["Receipt date","Amount","Reference"],types:["date","number","text"]},procure:{key:"offers",columns:["Supplier","Unit price","Freight","Delivery days"],types:["text","number","number","number"]},stock:{key:"moves",columns:["Movement date","Quantity (+/−)","Reference"],types:["date","number","text"]}};
+export const detailColumns:Record<string,string[]>={order:["Item","Quantity","Unit price","Expected price","Amount"],quote:["Item","Quantity","Unit price","Amount"],pay:["Date","Amount","Reference"],procure:["Supplier","Unit price","Freight","Days","Landed cost"],stock:["Date","Quantity","Reference"]};
+export function serializeLines(lines:string[][]){return lines.map(r=>r.map(v=>/[",\r\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v).join(",")).join("\n")}
+export function sampleRows(m:Module):Row[]{
+ const now=new Date().toISOString();const output:Row[]=[];
+ for(let i=0;i<3;i++){
+  const data:Fields=example(m);let status=m.statuses[Math.min(i,m.statuses.length-1)];
+  if(["order","quote","pay","procure","stock"].includes(m.id))data[m.summary]=data[m.summary].replace(/\d+$/,String(1001+i));
+  else if(m.id==="web")data.site="https://example"+(i+1)+".test";
+  else if(m.id==="social")data.title=["Product announcement","Customer story","Weekly update"][i];
+  else if(m.id==="insight")data.period=["Current period","Previous period","Earlier period"][i];
+  else data[m.summary]=[data[m.summary],data[m.summary]+" B",data[m.summary]+" C"][i];
+  if(m.id==="order")status=i===0?"Draft":"Review";
+  if(m.id==="pay")status=i===0?"Open":"Disputed";
+  if(m.id==="book")data.start=["10:00","11:00","13:00"][i];
+  if(m.id==="team"){data.start=["08:00","11:00","14:00"][i];data.end=["10:00","13:00","16:00"][i]}
+  if(m.id==="chat"){data.kind=i===0?"FAQ":"Ticket";status=i===0?"Approved":"Open";data.subject=i===0?"How long does delivery take?":i===1?"Delivery timing question":"Account access question";}
+  if(m.id==="social")status=i===0?"Draft":"Approved";
+  if(m.id==="quote")data.discount=String(i*5);
+  if(m.id==="web")data.code=["200","404","503"][i];
+  if(m.id==="stock")data.reserved=String(10+i*20);
+  if(m.id==="lead")data.fit=["High","Medium","Low"][i];
+  if(m.id==="voice")data.urgency=m.fields.find(f=>f.key==="urgency")!.options[i%m.fields.find(f=>f.key==="urgency")!.options.length];
+  const id=globalThis.crypto.randomUUID();
+  try{const checked=validate(m,data,status,output,id);output.push({id,data:checked.data,status,createdAt:now,updatedAt:now})}catch{}
+ }
+ return output
+}
+
+export function workspaceKpi(m:Module,rows:Row[]){
+ const rs=rows.map(r=>{try{return validate(m,r.data,r.status,rows,r.id).result}catch{return null}}).filter(r=>r!==null);
+ const sum=(key:string)=>rs.reduce((n,r)=>n+(typeof r.metrics[key]==="number"?Number(r.metrics[key]):0),0);
+ const count=(predicate:(r:NonNullable<typeof rs[number]>)=>boolean)=>rs.filter(predicate).length;
+ switch(m.id){
+ case "order":return {label:"Order value ₹",value:sum("Order total ₹"),note:"All recorded orders"};
+ case "quote":return {label:"Quotation value ₹",value:sum("Total ₹"),note:"All recorded quotations"};
+ case "pay":return {label:"Outstanding ₹",value:sum("Balance ₹"),note:"Recorded balances"};
+ case "procure":return {label:"Lowest costs ₹",value:sum("Lowest landed cost ₹"),note:"Sum of lowest offers per request"};
+ case "lead":return {label:"High-priority leads",value:count(r=>Number(r.metrics["Priority /100"])>=75),note:"Priority score ≥ 75"};
+ case "follow":return {label:"Due today or earlier",value:count(r=>r.metrics["Due now"]==="Yes"),note:"Eligible follow-ups"};
+ case "review":case "retain":case "connect":return {label:"Eligible contacts",value:count(r=>!r.blocked),note:"Permission and workflow checks"};
+ case "chat":return {label:"Approved FAQs",value:rows.filter(r=>r.status==="Approved"&&r.data.kind==="FAQ").length,note:"Available knowledge entries"};
+ case "book":case "team":return {label:"Recorded minutes",value:sum("Minutes"),note:"All recorded time slots"};
+ case "stock":return {label:"Available units",value:sum("Available"),note:"Across recorded items"};
+ case "insight":return {label:"Sales ₹",value:sum("Sales ₹"),note:"Sum of entered reporting periods"};
+ case "web":return {label:"Critical observations",value:count(r=>r.metrics.Severity==="Critical"),note:"Observed HTTP status"};
+ case "social":return {label:"Approved posts",value:rows.filter(r=>r.status==="Approved").length,note:"Ready for manual publishing"};
+ case "voice":return {label:"Urgent callbacks",value:rows.filter(r=>r.data.urgency==="Urgent"&&!["Closed","Resolved"].includes(r.status)).length,note:"Unresolved urgent calls"};
+ default:return {label:"Active stages",value:new Set(rows.map(r=>r.status)).size,note:"In use"};
+ }
+}
