@@ -28,6 +28,6 @@ export default async function Dashboard(){
    {active.length? <div className={s.quickList}>{active.slice(0,4).map(w=>{const p=getProduct(w.product_slug);return p?<Link key={w.id} className={s.quickRow} href={workspacePath(w)}><ProductArt slug={p.slug} className={s.quickImage}/><div><h3>{p.name}</h3><p>{w.business_name}</p></div><span className={s.quickUntil}>Until {formatDate(w.period_end)}</span><ArrowUpRight size={18}/></Link>:null})}</div>:<div className={s.empty}><div className={s.emptyIcon}><Layers3 size={25}/></div><h3>No active workspaces</h3><p>Try a product demo and activate your own dedicated workspace when you’re ready.</p><Link className={s.primary} href="/dashboard/applications">Find an application <ArrowRight size={16}/></Link></div>}
   </section>
   </>}
-  {sandboxEnabled()&&<div className={s.info}><span className={s.infoDot}/><div><strong>Sandbox billing is enabled</strong><p>Test subscriptions are isolated from live billing. No real charges are made.</p></div></div>}
+  {sandboxEnabled()&&<div className={s.info}><span className={s.infoDot}/><div><strong>Sandbox billing is enabled</strong><p>Test subscriptions are isolated from live billing. No real charges are made. <Link className={s.textLink} href="/dashboard/billing">View billing <ArrowRight size={14}/></Link></p></div></div>}
  </AccountShell>;
 }

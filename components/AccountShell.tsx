@@ -1,11 +1,11 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import {LayoutDashboard,Layers3,Grid2X2,UserRound,LogOut,ChevronRight} from "lucide-react";
+import {LayoutDashboard,Layers3,ReceiptText,Grid2X2,UserRound,LogOut,ChevronRight} from "lucide-react";
 import {accountPages,type AccountPageId} from "@/lib/account-nav";
 import s from "@/app/dashboard/customer.module.css";
 
-const icons={dashboard:LayoutDashboard,subscriptions:Layers3,applications:Grid2X2,profile:UserRound};
+const icons={dashboard:LayoutDashboard,subscriptions:Layers3,billing:ReceiptText,applications:Grid2X2,profile:UserRound};
 export default function AccountShell({current,name,email,children}:{current:AccountPageId;name:string;email:string;children:React.ReactNode}){
  return <><Header/><main className={s.main}><div className={s.shell}>
  <aside className={s.sidebar}>

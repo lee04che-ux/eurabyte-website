@@ -4,9 +4,9 @@ import {useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 import {accountPages,currentAccountPage} from "@/lib/account-nav";
 import {supabaseBrowser} from "@/lib/supabaseBrowser";
-import {UserRound,ChevronDown,Menu,LayoutDashboard,LogOut,Layers3,Grid2X2} from "lucide-react";
+import {UserRound,ChevronDown,Menu,LayoutDashboard,LogOut,Layers3,ReceiptText,Grid2X2} from "lucide-react";
 import styles from "./Header.module.css";
-const accountIcons={dashboard:LayoutDashboard,subscriptions:Layers3,applications:Grid2X2,profile:UserRound};
+const accountIcons={dashboard:LayoutDashboard,subscriptions:Layers3,billing:ReceiptText,applications:Grid2X2,profile:UserRound};
 export default function Header(){
  const pathname=usePathname();const accountMenu=useRef<HTMLDetailsElement>(null);const activePage=currentAccountPage(pathname);
  useEffect(()=>{if(accountMenu.current)accountMenu.current.open=false},[pathname]);

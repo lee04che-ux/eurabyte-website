@@ -1292,5 +1292,684 @@
     "guide": "Create a triage record and prioritize urgent callbacks. Log the actual callback outcome manually.",
     "external": "No phone connection, audio recording, speech recognition or live voice agent.",
     "slug": "voiceflow"
+  },
+  {
+    "id": "billing",
+    "slug": "billingflow",
+    "name": "BillingFlow",
+    "group": "Commerce",
+    "title": "Invoices & billing",
+    "description": "Create itemised invoices, calculate tax and discounts, and print customer-ready billing documents.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Invoice number",
+        "kind": "text",
+        "example": "INV-1001",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "seller",
+        "label": "Your business name",
+        "kind": "text",
+        "example": "Example Business",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "sellerAddress",
+        "label": "Your billing address",
+        "kind": "textarea",
+        "example": "Example Business Address",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "taxId",
+        "label": "Tax registration reference (optional)",
+        "kind": "text",
+        "example": "",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "customer",
+        "label": "Customer / business",
+        "kind": "text",
+        "example": "Sample Client",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "customerAddress",
+        "label": "Customer billing address",
+        "kind": "textarea",
+        "example": "Sample Client Address",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "date",
+        "label": "Invoice date",
+        "kind": "date",
+        "example": "today",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "due",
+        "label": "Payment due date",
+        "kind": "date",
+        "example": "nextweek",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "required": true,
+        "options": [
+          "INR",
+          "EUR",
+          "USD"
+        ]
+      },
+      {
+        "key": "lines",
+        "label": "Invoice lines CSV: description,quantity,unit_price",
+        "kind": "textarea",
+        "example": "Consulting,2,5000\nSetup,1,2000",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "discount",
+        "label": "Discount %",
+        "kind": "number",
+        "example": 5,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "tax",
+        "label": "Tax % (user-entered)",
+        "kind": "number",
+        "example": 18,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "notes",
+        "label": "Payment terms / notes",
+        "kind": "textarea",
+        "example": "Payment within 7 days.",
+        "required": false,
+        "options": []
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Issued manually",
+      "Paid manually",
+      "Void"
+    ],
+    "summary": "ref",
+    "guide": "Enter the supplier and customer details, then add item rows without a header. Calculate totals and print a draft billing document. Enter the correct tax rate yourself.",
+    "external": "General invoice drafting only. Statutory e-invoicing, tax filing, payment collection and country-specific compliance are not integrated."
+  },
+  {
+    "id": "expense",
+    "slug": "expenseflow",
+    "name": "ExpenseFlow",
+    "group": "Commerce",
+    "title": "Expenses & reimbursement",
+    "description": "Record business expenses, track receipt references, and manage reimbursement requests and approval status.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Expense reference",
+        "kind": "text",
+        "example": "EXP-1001",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "employee",
+        "label": "Claimant / employee",
+        "kind": "text",
+        "example": "Team Member",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "date",
+        "label": "Expense date",
+        "kind": "date",
+        "example": "yesterday",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "category",
+        "label": "Expense category",
+        "kind": "select",
+        "example": "Travel",
+        "required": true,
+        "options": [
+          "Travel",
+          "Meals",
+          "Office supplies",
+          "Software",
+          "Utilities",
+          "Other"
+        ]
+      },
+      {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "required": true,
+        "options": [
+          "INR",
+          "EUR",
+          "USD"
+        ]
+      },
+      {
+        "key": "amount",
+        "label": "Total expense",
+        "kind": "number",
+        "example": 3250,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "claim",
+        "label": "Reimbursement requested",
+        "kind": "number",
+        "example": 3000,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "receipt",
+        "label": "Receipt / document reference",
+        "kind": "text",
+        "example": "RCPT-001",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "notes",
+        "label": "Purpose / notes",
+        "kind": "textarea",
+        "example": "Client meeting travel.",
+        "required": false,
+        "options": []
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Submitted",
+      "Approved",
+      "Reimbursed manually",
+      "Rejected"
+    ],
+    "summary": "ref",
+    "guide": "Log expenses and reimbursement requests. Provide a receipt reference before approval or marking a reimbursement. All transfers are manual.",
+    "external": "Bank transfers, card feeds, receipt OCR and payroll integration are not included."
+  },
+  {
+    "id": "project",
+    "slug": "projectflow",
+    "name": "ProjectFlow",
+    "group": "Operations",
+    "title": "Projects & tasks",
+    "description": "Plan tasks, assign owners, track deadlines and compare planned effort with progress.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Task reference",
+        "kind": "text",
+        "example": "TASK-1001",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "project",
+        "label": "Project name",
+        "kind": "text",
+        "example": "Website rollout",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "task",
+        "label": "Task title",
+        "kind": "text",
+        "example": "Prepare product catalogue",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "owner",
+        "label": "Assigned owner",
+        "kind": "text",
+        "example": "Delivery team",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "start",
+        "label": "Start date",
+        "kind": "date",
+        "example": "yesterday",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "due",
+        "label": "Due date",
+        "kind": "date",
+        "example": "nextweek",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "planned",
+        "label": "Planned effort (hours)",
+        "kind": "number",
+        "example": 12,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "logged",
+        "label": "Logged effort (hours)",
+        "kind": "number",
+        "example": 8,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "completion",
+        "label": "Completion %",
+        "kind": "number",
+        "example": 60,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "notes",
+        "label": "Blockers / next steps",
+        "kind": "textarea",
+        "example": "Review catalogue content.",
+        "required": false,
+        "options": []
+      }
+    ],
+    "statuses": [
+      "Not started",
+      "In progress",
+      "Blocked",
+      "Completed",
+      "Cancelled"
+    ],
+    "summary": "ref",
+    "guide": "Create a project task with its owner and schedule. Track effort and completion; mark Completed only when progress is 100%.",
+    "external": "Team notifications, resource forecasting and third-party project integrations require additional connectors."
+  },
+  {
+    "id": "asset",
+    "slug": "assetflow",
+    "name": "AssetFlow",
+    "group": "Operations",
+    "title": "Asset register",
+    "description": "Maintain equipment and asset registers with location, ownership, condition and warranty tracking.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Asset reference",
+        "kind": "text",
+        "example": "ASSET-1001",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "asset",
+        "label": "Asset name",
+        "kind": "text",
+        "example": "Office laptop",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "category",
+        "label": "Asset category",
+        "kind": "select",
+        "example": "IT equipment",
+        "required": true,
+        "options": [
+          "IT equipment",
+          "Machinery",
+          "Furniture",
+          "Vehicle",
+          "Tools",
+          "Other"
+        ]
+      },
+      {
+        "key": "location",
+        "label": "Location",
+        "kind": "text",
+        "example": "Main office",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "owner",
+        "label": "Custodian",
+        "kind": "text",
+        "example": "Operations",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "purchased",
+        "label": "Purchase date",
+        "kind": "date",
+        "example": "older",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "required": true,
+        "options": [
+          "INR",
+          "EUR",
+          "USD"
+        ]
+      },
+      {
+        "key": "cost",
+        "label": "Purchase price",
+        "kind": "number",
+        "example": 65000,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "warranty",
+        "label": "Warranty until (optional)",
+        "kind": "date",
+        "example": "nextweek",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "condition",
+        "label": "Condition",
+        "kind": "select",
+        "example": "Good",
+        "required": true,
+        "options": [
+          "New",
+          "Good",
+          "Fair",
+          "Needs repair",
+          "Unusable"
+        ]
+      },
+      {
+        "key": "notes",
+        "label": "Serial number / notes",
+        "kind": "textarea",
+        "example": "Serial recorded separately.",
+        "required": false,
+        "options": []
+      }
+    ],
+    "statuses": [
+      "Active",
+      "Under maintenance",
+      "Retired"
+    ],
+    "summary": "ref",
+    "guide": "Record each asset once, with its location, custodian and purchase details. Warranty tracking is based on the dates entered.",
+    "external": "Asset scanning, depreciation accounting, insurance and ERP synchronisation are not integrated."
+  },
+  {
+    "id": "service",
+    "slug": "serviceflow",
+    "name": "ServiceFlow",
+    "group": "Operations",
+    "title": "Service & work orders",
+    "description": "Log customer service jobs, assign work orders, track deadlines and review completion.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Work order reference",
+        "kind": "text",
+        "example": "WO-1001",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "customer",
+        "label": "Customer / location",
+        "kind": "text",
+        "example": "Example Business",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "issue",
+        "label": "Requested work",
+        "kind": "textarea",
+        "example": "Inspect and service equipment.",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "assignee",
+        "label": "Assigned technician / team",
+        "kind": "text",
+        "example": "Service team",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "priority",
+        "label": "Priority",
+        "kind": "select",
+        "example": "High",
+        "required": true,
+        "options": [
+          "Low",
+          "Normal",
+          "High",
+          "Urgent"
+        ]
+      },
+      {
+        "key": "requested",
+        "label": "Requested date",
+        "kind": "date",
+        "example": "yesterday",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "due",
+        "label": "Target completion",
+        "kind": "date",
+        "example": "tomorrow",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "completed",
+        "label": "Completed date (optional)",
+        "kind": "date",
+        "example": "",
+        "required": false,
+        "options": []
+      },
+      {
+        "key": "estimate",
+        "label": "Estimated effort (hours)",
+        "kind": "number",
+        "example": 4,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "actual",
+        "label": "Actual effort (hours)",
+        "kind": "number",
+        "example": 2,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "notes",
+        "label": "Service notes",
+        "kind": "textarea",
+        "example": "Inspection in progress.",
+        "required": false,
+        "options": []
+      }
+    ],
+    "statuses": [
+      "Open",
+      "In progress",
+      "Completed",
+      "Cancelled"
+    ],
+    "summary": "ref",
+    "guide": "Log the requested work, priority and assignee. Record completion date when the job is finished. Dates and effort are checked.",
+    "external": "Dispatch automation, field GPS, automatic customer messages and parts ordering are not connected."
+  },
+  {
+    "id": "time",
+    "slug": "timeflow",
+    "name": "TimeFlow",
+    "group": "Operations",
+    "title": "Timesheets & billable hours",
+    "description": "Capture time entries, check overlaps and calculate billable hours and service amounts.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Time entry reference",
+        "kind": "text",
+        "example": "TIME-1001",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "employee",
+        "label": "Employee / contractor",
+        "kind": "text",
+        "example": "Team Member",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "project",
+        "label": "Project / client",
+        "kind": "text",
+        "example": "Website rollout",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "date",
+        "label": "Work date",
+        "kind": "date",
+        "example": "yesterday",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "start",
+        "label": "Start time",
+        "kind": "time",
+        "example": "09:00",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "end",
+        "label": "End time",
+        "kind": "time",
+        "example": "12:30",
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "break",
+        "label": "Break minutes",
+        "kind": "number",
+        "example": 30,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "billable",
+        "label": "Billable time",
+        "kind": "select",
+        "example": "Yes",
+        "required": true,
+        "options": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "required": true,
+        "options": [
+          "INR",
+          "EUR",
+          "USD"
+        ]
+      },
+      {
+        "key": "rate",
+        "label": "Hourly rate",
+        "kind": "number",
+        "example": 1500,
+        "required": true,
+        "options": []
+      },
+      {
+        "key": "notes",
+        "label": "Activity description",
+        "kind": "textarea",
+        "example": "Product catalogue work.",
+        "required": false,
+        "options": []
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Submitted",
+      "Approved",
+      "Rejected"
+    ],
+    "summary": "ref",
+    "guide": "Enter same-day working hours and break minutes. Overlapping entries for the same person are rejected; enter an hourly rate to calculate billable value.",
+    "external": "Payroll, attendance devices, invoicing and automated time tracking are not connected."
   }
 ]

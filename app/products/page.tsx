@@ -6,7 +6,7 @@ import {products,productGroups} from "@/lib/products";
 import {ArrowUpRight,ArrowRight} from "lucide-react";
 import s from "./catalogue.module.css";
 
-const groupInfo:Record<string,string>={Commerce:"Orders, quotations, payments and purchasing.",Customers:"Manage relationships, communication and support.",Operations:"Keep your people, appointments and everyday operations organised.",Marketing:"Plan and organise the content that represents your business."};
+const groupInfo:Record<string,string>={Commerce:"Orders, quotations, billing, expenses, payments and purchasing.",Customers:"Manage relationships, communication and support.",Operations:"Manage projects, assets, work orders, time and everyday operations.",Marketing:"Plan and organise the content that represents your business."};
 export default function Products(){
  return <><Header/><main className={s.main}><div className={s.wrap}>
   <section className={s.intro}><div><p className={s.kicker}>EURABYTE product suite</p><h1>Find the right tool <em>for your workflow.</em></h1><p>Explore {products.length} applications across your business. Open a product to understand its workflow, then sign in when you are ready to test.</p></div><aside className={s.introAside}><span>{products.length} applications · {productGroups.length} categories</span><a href="#commerce">Explore products <ArrowRight size={16}/></a></aside></section>

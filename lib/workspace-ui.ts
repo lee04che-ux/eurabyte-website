@@ -1,13 +1,13 @@
 import {example,validate,type Module,type Row,type Fields} from "./workspace";
-export const quickFields:Record<string,string[]>={order:["lines"],quote:["discount","tax"],pay:["invoice"],procure:["qty"],lead:["fit","urgency","permission"],follow:["delay","permission"],review:["completed","permission"],retain:["cutoff","permission"],connect:["permission"],chat:["kind","subject"],book:["start","duration"],stock:["reserved","threshold"],insight:["sales","cost"],team:["start","end"],web:["code","ms"],social:["channel","time"],voice:["urgency"]};
-export const lineSchemas:Record<string,{key:string;columns:string[];types:string[]}>={order:{key:"lines",columns:["Item reference","Quantity","Unit price","Expected price"],types:["text","number","number","number"]},quote:{key:"lines",columns:["Item","Quantity","Unit price"],types:["text","number","number"]},pay:{key:"payments",columns:["Receipt date","Amount","Reference"],types:["date","number","text"]},procure:{key:"offers",columns:["Supplier","Unit price","Freight","Delivery days"],types:["text","number","number","number"]},stock:{key:"moves",columns:["Movement date","Quantity (+/−)","Reference"],types:["date","number","text"]}};
-export const detailColumns:Record<string,string[]>={order:["Item","Quantity","Unit price","Expected price","Amount"],quote:["Item","Quantity","Unit price","Amount"],pay:["Date","Amount","Reference"],procure:["Supplier","Unit price","Freight","Days","Landed cost"],stock:["Date","Quantity","Reference"]};
+export const quickFields:Record<string,string[]>={order:["lines"],quote:["discount","tax"],pay:["invoice"],procure:["qty"],lead:["fit","urgency","permission"],follow:["delay","permission"],review:["completed","permission"],retain:["cutoff","permission"],connect:["permission"],chat:["kind","subject"],book:["start","duration"],stock:["reserved","threshold"],insight:["sales","cost"],team:["start","end"],web:["code","ms"],social:["channel","time"],voice:["urgency"],billing:["lines","discount","tax"],expense:["amount","claim"],project:["completion","planned","logged"],asset:["condition","warranty"],service:["priority","estimate","actual"],time:["start","end","break","rate"]};
+export const lineSchemas:Record<string,{key:string;columns:string[];types:string[]}>={order:{key:"lines",columns:["Item reference","Quantity","Unit price","Expected price"],types:["text","number","number","number"]},quote:{key:"lines",columns:["Item","Quantity","Unit price"],types:["text","number","number"]},pay:{key:"payments",columns:["Receipt date","Amount","Reference"],types:["date","number","text"]},procure:{key:"offers",columns:["Supplier","Unit price","Freight","Delivery days"],types:["text","number","number","number"]},billing:{key:"lines",columns:["Description","Quantity","Unit price"],types:["text","number","number"]},stock:{key:"moves",columns:["Movement date","Quantity (+/−)","Reference"],types:["date","number","text"]}};
+export const detailColumns:Record<string,string[]>={order:["Item","Quantity","Unit price","Expected price","Amount"],quote:["Item","Quantity","Unit price","Amount"],pay:["Date","Amount","Reference"],procure:["Supplier","Unit price","Freight","Days","Landed cost"],stock:["Date","Quantity","Reference"],billing:["Description","Quantity","Unit price","Amount"]};
 export function serializeLines(lines:string[][]){return lines.map(r=>r.map(v=>/[",\r\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v).join(",")).join("\n")}
 export function sampleRows(m:Module):Row[]{
  const now=new Date().toISOString();const output:Row[]=[];
  for(let i=0;i<3;i++){
   const data:Fields=example(m);let status=m.statuses[Math.min(i,m.statuses.length-1)];
-  if(["order","quote","pay","procure","stock"].includes(m.id))data[m.summary]=data[m.summary].replace(/\d+$/,String(1001+i));
+  if(["order","quote","pay","procure","stock","billing","expense","project","asset","service","time"].includes(m.id))data[m.summary]=data[m.summary].replace(/\d+$/,String(1001+i));
   else if(m.id==="web")data.site="https://example"+(i+1)+".test";
   else if(m.id==="social")data.title=["Product announcement","Customer story","Weekly update"][i];
   else if(m.id==="insight")data.period=["Current period","Previous period","Earlier period"][i];
@@ -23,6 +23,12 @@ export function sampleRows(m:Module):Row[]{
   if(m.id==="stock")data.reserved=String(10+i*20);
   if(m.id==="lead")data.fit=["High","Medium","Low"][i];
   if(m.id==="voice")data.urgency=m.fields.find(f=>f.key==="urgency")!.options[i%m.fields.find(f=>f.key==="urgency")!.options.length];
+  if(m.id==="billing"){status=["Draft","Issued manually","Paid manually"][i];if(i>0)data.discount=String(i*5)}
+  if(m.id==="expense"){status=["Draft","Submitted","Approved"][i];data.receipt="RCPT-00"+(i+1)}
+  if(m.id==="project"){status=["In progress","Blocked","Completed"][i];data.completion=String([60,35,100][i]);data.logged=String([8,4,12][i])}
+  if(m.id==="asset")status=["Active","Under maintenance","Retired"][i];
+  if(m.id==="service"){status=["Open","In progress","Completed"][i];if(i===2)data.completed=data.requested;}
+  if(m.id==="time"){data.start=["09:00","13:00","17:00"][i];data.end=["12:30","16:00","19:30"][i];status=["Draft","Submitted","Approved"][i];}
   const id=globalThis.crypto.randomUUID();
   try{const checked=validate(m,data,status,output,id);output.push({id,data:checked.data,status,createdAt:now,updatedAt:now})}catch{}
  }
@@ -48,6 +54,12 @@ export function workspaceKpi(m:Module,rows:Row[]){
  case "web":return {label:"Critical observations",value:count(r=>r.metrics.Severity==="Critical"),note:"Observed HTTP status"};
  case "social":return {label:"Approved posts",value:rows.filter(r=>r.status==="Approved").length,note:"Ready for manual publishing"};
  case "voice":return {label:"Urgent callbacks",value:rows.filter(r=>r.data.urgency==="Urgent"&&!["Closed","Resolved"].includes(r.status)).length,note:"Unresolved urgent calls"};
+ case "billing":return {label:"Invoices",value:rows.filter(r=>r.status!=="Void").length,note:"Non-void invoices across currencies"};
+ case "expense":return {label:"Expense claims",value:rows.length,note:"Recorded claims across currencies"};
+ case "project":return {label:"Completed tasks",value:rows.filter(r=>r.status==="Completed").length,note:"Completed project tasks"};
+ case "asset":return {label:"Active assets",value:rows.filter(r=>r.status==="Active").length,note:"Assets currently active"};
+ case "service":return {label:"Open jobs",value:rows.filter(r=>["Open","In progress"].includes(r.status)).length,note:"Open or in-progress work orders"};
+ case "time":return {label:"Logged minutes",value:sum("Net minutes"),note:"Across recorded time entries"};
  default:return {label:"Active stages",value:new Set(rows.map(r=>r.status)).size,note:"In use"};
  }
 }

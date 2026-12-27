@@ -4,6 +4,7 @@ import Link from "next/link";
 import {ArrowLeft,Download,Plus,RotateCcw,CheckCircle2,ArrowUpRight} from "lucide-react";
 import {csv,example,validate,type Fields,type Module,type Result,type Row} from "@/lib/workspace";
 import {tenantHostname} from "@/lib/subscriptions";
+import InvoiceDocument from "./InvoiceDocument";
 import {sampleRows,detailColumns} from "@/lib/workspace-ui";
 import s from "./TrialWorkspace.module.css";
 
@@ -51,6 +52,7 @@ export default function TrialWorkspace({module:m,workspace,initialRows=[]}:{modu
    <div className={s.actions}><button type="button" className={s.secondary} onClick={()=>checked(false)} disabled={busy}>Calculate / check</button><button className={s.primary} type="submit" disabled={busy}>{busy?"Saving…":live?"Save record":"Save sample record"}</button></div>
    {error&&<p className={s.error} role="alert">{error}</p>}{notice&&<p className={s.success} role="status"><CheckCircle2 size={16}/>{notice}</p>}
    </form></section><aside className={s.card}><h2>Calculated results</h2>{result?<><div className={s.metrics}>{Object.entries(result.metrics).map(([k,v])=><div key={k}><small>{k}</small><strong>{String(v)}</strong></div>)}</div><p className={result.blocked?s.error:s.guide}>{result.action}</p>{result.detail.length>0&&<div className={s.tableScroll}><table><thead><tr>{(detailColumns[m.id]??[]).map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{result.detail.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j}>{String(value)}</td>)}</tr>)}</tbody></table></div>}{result.draft&&<><h3>Draft for review</h3><p className={s.draft}>{result.draft}</p></>}</>:<p className={s.guide}>Run the checks to see calculations, workflow results and next steps.</p>}<h3>Integration scope</h3><p className={s.guide}>{m.external}</p></aside></div>
+  {m.id==="billing"&&result&&<InvoiceDocument data={data} result={result} status={status} sample={!workspace||workspace.environment==="sandbox"}/>}
   <section className={s.card}><div className={s.cardHead}><h2>{live?"Saved records":"Sample records"} ({rows.length})</h2>{!live&&<button className={s.secondary} onClick={()=>{setRows(sampleRows(m));clear();}}><RotateCcw size={16}/> Reset examples</button>}</div><div className={s.tableScroll}><table><thead><tr><th>Record</th><th>Status</th><th>Action</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td>{row.data[m.summary]}</td><td>{row.status}</td><td><button className={s.rowButton} onClick={()=>open(row)} disabled={busy}>Edit</button><button className={s.rowButton} onClick={()=>remove(row)} disabled={busy}>Remove</button></td></tr>)}</tbody></table></div>{rows.length===0&&<p className={s.guide}>{live?"No saved records yet. Add your first record using the editor.":"No sample records. Add one using the editor."}</p>}</section>
  </div></main>
 }
