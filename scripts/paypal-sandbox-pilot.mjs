@@ -1,7 +1,6 @@
 // One controlled, idempotent Sandbox catalogue pilot. Never creates a subscription or charge.
 import {pathToFileURL} from "node:url";
 import {configuration} from "./paypal-preflight.mjs";
-const productId="PROD-EURABYTE-ORDERFLOW-SB";
 const productName="EURABYTE OrderFlow Sandbox";
 export async function provisionPilot(env=process.env,request=fetch){
  if(env.VERCEL_ENV!=="preview"||env.VERCEL_GIT_COMMIT_REF!=="integration/paypal-billing-preflight"||env.PAYPAL_SANDBOX_PILOT_PROVISION!=="true"||env.PAYPAL_MODE!=="sandbox")throw Error("Sandbox pilot provisioning is disabled.");
@@ -21,10 +20,20 @@ export async function provisionPilot(env=process.env,request=fetch){
   if(!res.ok){let codes=[];try{const data=await res.json();codes=[data.name,...(Array.isArray(data.details)?data.details.map(d=>d.issue):[])].filter(x=>typeof x==="string"&&/^[A-Z0-9_]{1,80}$/.test(x));}catch{}throw Error("Sandbox API "+(body?"POST":"GET")+" "+path.split("?")[0]+" failed ("+res.status+"): "+codes.join(", "));}
   return res.json();
  };
- let product=await call("/v1/catalogs/products/"+productId,undefined,undefined,true);
+ let product=null;
+ for(let page=1;page<=10;page++){
+  const data=await call("/v1/catalogs/products?page_size=20&page="+page+"&total_required=true");
+  const products=Array.isArray(data.products)?data.products:[];
+  const matches=products.filter(p=>p.name===productName);
+  if(matches.length>1)throw Error("Existing product was ambiguous.");
+  if(matches.length===1){product=await call("/v1/catalogs/products/"+encodeURIComponent(matches[0].id));break;}
+  if(products.length<20)break;
+  if(page===10)throw Error("Too many plans or products to check safely.");
+ }
  let createdProduct=false;
- if(!product){product=await call("/v1/catalogs/products",{id:productId,name:productName,description:"Sandbox-only recurring business software test; no real money.",type:"SERVICE"},"eurabyte-orderflow-sb-product-v1");createdProduct=true;}
- if(product.id!==productId||product.name!==productName||product.type!=="SERVICE")throw Error("Existing product did not match the approved pilot.");
+ if(!product){product=await call("/v1/catalogs/products",{name:productName,description:"Sandbox-only recurring business software test; no real money.",type:"SERVICE"},"eurabyte-of-sb-prod-v2");createdProduct=true;product=await call("/v1/catalogs/products/"+encodeURIComponent(product.id));}
+ if(typeof product?.id!=="string"||product.name!==productName||product.type!=="SERVICE")throw Error("Existing product did not match the approved pilot.");
+ const productId=product.id;
  const name="EURABYTE OrderFlow Sandbox EUR "+amount+" monthly";
  let plan=null;
  for(let page=1;page<=10;page++){
