@@ -18,9 +18,9 @@ export default function AdminLogin() {
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to sign in."); }
     finally { setBusy(false); }
   }
-  return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#f4f7f8"}}>
+  return <main className="crm-login" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#f4f7f8"}}>
     <div className="card" style={{width:"min(430px,100%)",padding:32}}>
-      <Link href="/" style={{fontSize:22,fontWeight:850,letterSpacing:"-.06em"}}>EURABYTE<span style={{color:"#39B6A5"}}>.</span></Link>
+      <Link href="/" style={{fontSize:22,fontWeight:850,letterSpacing:"-.06em"}}><img src="/brand-mark.png" alt="" width={32} height={32} style={{borderRadius:7,display:"inline-block",verticalAlign:"middle",marginRight:8,flexShrink:0}}/>EURABYTE</Link>
       <div className="eyebrow" style={{marginTop:35}}>Private workspace</div><h1 style={{fontSize:30,letterSpacing:"-.04em"}}>Admin sign in</h1>
       <p className="muted" style={{fontSize:13,lineHeight:1.7}}>Sign in with an authorised EURABYTE administrator account.</p>
       <form onSubmit={submit} style={{display:"grid",gap:16,marginTop:25}}>

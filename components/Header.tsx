@@ -1,13 +1,22 @@
+"use client";
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+
+const items = [["Services","/#services"],["Products","/products"],["Examples","/#work"],["Our approach","/#about"]];
 export default function Header() {
-  return <header style={{borderBottom:"1px solid #edf0f2",background:"#ffffffed",position:"sticky",top:0,zIndex:20,backdropFilter:"blur(12px)"}}>
-    <div className="container" style={{height:76,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-      <Link href="/" aria-label="EURABYTE home" style={{display:"flex",alignItems:"center",gap:10}}><img src="/logo.svg" alt="EURABYTE" style={{width:196,height:"auto",display:"block"}} /></Link>
-      <nav className="desktop-nav" style={{display:"flex",gap:27,alignItems:"center"}}>
-        <a className="navlink" href="/#services">Services</a><a className="navlink" href="/#industries">Industries</a><a className="navlink" href="/#work">Our work</a><a className="navlink" href="/#about">About</a>
-        <Link className="btn btn-dark" href="/contact" style={{padding:"11px 16px",fontSize:13}}>Discuss a project ↗</Link>
+  const [open,setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  return <header className="site-nav" onKeyDown={event => {
+    if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); }
+  }}>
+    <div className="container nav-inner">
+      <Link href="/" aria-label="EURABYTE home"><img width="170" height="33" src="/logo-dark.svg" alt="EURABYTE"/></Link>
+      <nav id="primary-links" aria-label="Main navigation" className={open ? "nav-links expanded" : "nav-links"}>
+        {items.map(([name,url]) => <a key={name} href={url} onClick={()=>setOpen(false)}>{name}</a>)}
       </nav>
-      <Link className="btn btn-dark" href="/contact" style={{padding:"10px 13px",fontSize:12}}>Contact ↗</Link>
+      <Link href="/contact" className="nav-cta" onClick={()=>setOpen(false)}>Let’s talk <ArrowUpRight size={15}/></Link>
+      <button ref={toggle} className="nav-toggle" aria-expanded={open} aria-controls="primary-links" aria-label={open ? "Close menu" : "Open menu"} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
     </div>
   </header>;
 }

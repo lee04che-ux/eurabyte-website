@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
+const code=ts.transpileModule(fs.readFileSync('lib/orderflow.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const sandbox={exports:{}};vm.runInNewContext(code,sandbox);const {validateOrder,csvOrders,transitions}=sandbox.exports;
+const base={id:'a',reference:'PO-01',customer:'Test',orderDate:'2026-12-27',deliveryDate:'2026-12-29',currency:'INR',notes:'',status:'Draft',version:0,lines:[{sku:'A',quantity:100,unitPrice:125,expectedPrice:125},{sku:'B',quantity:25,unitPrice:240,expectedPrice:240}]};
+assert.equal(validateOrder(base).total,18500);assert.equal(validateOrder(base).errors.length,0);
+assert.equal(validateOrder({...base,deliveryDate:'2026-12-26'}).errors.length,1);
+assert.ok(validateOrder({...base,orderDate:'2026-02-30'}).errors.length);
+assert.ok(validateOrder({...base,lines:[{...base.lines[0],quantity:1.5}]}).errors.length);
+assert.ok(validateOrder({...base,lines:[{...base.lines[0],unitPrice:NaN}]}).errors.length);
+const mismatch={...base,lines:[{...base.lines[0],expectedPrice:100}]};assert.equal(validateOrder(mismatch).issues.length,1);assert.equal(validateOrder(mismatch).errors.length,0);assert.ok(validateOrder({...mismatch,status:'Approved'}).errors.length);
+assert.equal(validateOrder({...base,lines:[base.lines[0],{...base.lines[1],sku:'a'}]}).issues.length,1);
+assert.equal(validateOrder({...base,lines:[{...base.lines[0],unitPrice:0.01,expectedPrice:0.01,quantity:3}]}).total,0.03);
+assert.ok(csvOrders([{...base,customer:'=SUM(1,2)'}]).includes("'=SUM(1,2)"));assert.ok(csvOrders([base]).includes('12500.00'));assert.equal(transitions.Fulfilled.length,0);
+console.log('OrderFlow validation, totals, exception gate, CSV and statuses passed.');
