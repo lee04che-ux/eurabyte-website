@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 
-const items = [["Services","/#services"],["Products","/products"],["Pricing","/pricing"],["Workspace","/workspace"],["Examples","/#work"],["Our approach","/#about"]];
+const items = [["Products","/products"],["Services","/#services"],["Pricing","/pricing"],["Our approach","/#about"],["My products","/customer"]];
 export default function Header() {
   const [open,setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
