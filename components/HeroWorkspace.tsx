@@ -16,7 +16,7 @@ export default function HeroWorkspace(){
     <div className="workspace-caption"><span>Example: enquiry management workspace</span><span>Illustrative data</span></div>
     <div className="workspace">
       <div className="workspace-top">
-        <div className="workspace-brand"><img src="/brand-mark.png" width="26" height="26" alt=""/><strong>Workspace</strong></div>
+        <div className="workspace-brand"><img src="/brand-mark-transparent.svg" width="26" height="26" alt=""/><strong>Workspace</strong></div>
         <span className="workspace-quiet">Business operations</span>
       </div>
       <div className="workspace-layout">
