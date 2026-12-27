@@ -2,7 +2,7 @@ import Header from "@/components/Header";
 import LoginForm from "./LoginForm";
 import {getProduct} from "@/lib/products";
 import {safeReturnTo} from "@/lib/return-to";
-export const metadata={title:"Sign in | EURABYTE",robots:{index:false,follow:false}};
+export const metadata={title:"Sign in",robots:{index:false,follow:false}};
 export default async function LoginPage({searchParams}:{searchParams:Promise<{next?:string|string[];error?:string|string[]}>}){
  const query=await searchParams;
  const target=safeReturnTo(typeof query.next==="string"?query.next:null);
