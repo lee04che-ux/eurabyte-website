@@ -1,0 +1,1296 @@
+[
+  {
+    "id": "order",
+    "name": "OrderFlow",
+    "group": "Commerce",
+    "title": "Purchase orders",
+    "description": "Capture multi-line purchase orders, flag mismatches and approve checked totals.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "PO reference",
+        "kind": "text",
+        "example": "PO-1001",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "customer",
+        "label": "Buyer / company",
+        "kind": "text",
+        "example": "Acme Textiles",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Order date",
+        "kind": "date",
+        "example": "today",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "delivery",
+        "label": "Requested delivery",
+        "kind": "date",
+        "example": "tomorrow",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "lines",
+        "label": "Order lines CSV: SKU,quantity,unit_price,expected_price",
+        "kind": "textarea",
+        "example": "FAB-101,100,125,125\nFAB-205,25,240,240",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Delivery / order notes",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Review",
+      "Approved",
+      "Fulfilled",
+      "Cancelled"
+    ],
+    "summary": "ref",
+    "guide": "Paste rows without a header or upload CSV. Compare submitted and expected unit prices, correct issues before approval, and print the order.",
+    "external": "ERP, PDF/OCR and incoming email require connectors.",
+    "slug": "orderflow"
+  },
+  {
+    "id": "quote",
+    "name": "QuoteFlow",
+    "group": "Commerce",
+    "title": "Quotations",
+    "description": "Build multi-item, tax-aware quotations and print a customer-ready document.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Quotation reference",
+        "kind": "text",
+        "example": "QT-1001",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "text",
+        "example": "Acme Textiles",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Quote date",
+        "kind": "date",
+        "example": "today",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "valid",
+        "label": "Valid until",
+        "kind": "date",
+        "example": "nextweek",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "lines",
+        "label": "Quote lines CSV: item,quantity,unit_price",
+        "kind": "textarea",
+        "example": "Fabric roll,100,125.50\nSample pack,5,300",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "discount",
+        "label": "Discount %",
+        "kind": "number",
+        "example": 5,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "tax",
+        "label": "Tax %",
+        "kind": "number",
+        "example": 18,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Terms / notes",
+        "kind": "textarea",
+        "example": "Delivery within 7 business days.",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Ready",
+      "Sent manually",
+      "Accepted",
+      "Declined"
+    ],
+    "summary": "ref",
+    "guide": "Add multiple lines, review calculated totals and print as PDF using the browser. Tax rates are user-supplied; not tax advice.",
+    "external": "Email delivery, electronic acceptance and statutory invoicing require separate configuration.",
+    "slug": "quoteflow"
+  },
+  {
+    "id": "pay",
+    "name": "PayFlow",
+    "group": "Commerce",
+    "title": "Receivables",
+    "description": "Track invoice balances, part payments, overdue accounts and customer reminders.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Invoice reference",
+        "kind": "text",
+        "example": "INV-1001",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "text",
+        "example": "Acme Textiles",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "invoice",
+        "label": "Invoice amount ₹",
+        "kind": "number",
+        "example": 25000,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "due",
+        "label": "Due date",
+        "kind": "date",
+        "example": "yesterday",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "payments",
+        "label": "Payments CSV: date,amount,reference (one per row)",
+        "kind": "textarea",
+        "example": "2026-12-20,10000,NEFT-01",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "notes",
+        "label": "Notes / dispute details",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Open",
+      "Disputed",
+      "Settled",
+      "Written off"
+    ],
+    "summary": "ref",
+    "guide": "Record every receipt on its own line. The remaining balance and current overdue days are calculated from entered records.",
+    "external": "Bank sync, real payment collection and automated reminders not connected.",
+    "slug": "payflow"
+  },
+  {
+    "id": "procure",
+    "name": "ProcureFlow",
+    "group": "Commerce",
+    "title": "Supplier comparisons",
+    "description": "Compare landed costs, freight and lead times across supplier quotations.",
+    "fields": [
+      {
+        "key": "ref",
+        "label": "Request reference",
+        "kind": "text",
+        "example": "RFQ-1001",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "item",
+        "label": "Required item",
+        "kind": "text",
+        "example": "Denim fabric",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "qty",
+        "label": "Required quantity",
+        "kind": "number",
+        "example": 500,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "offers",
+        "label": "Offers CSV: supplier,unit_price,freight,delivery_days",
+        "kind": "textarea",
+        "example": "Supplier A,120,2000,5\nSupplier B,118,4000,3\nSupplier C,125,1000,2",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Specification / commercial notes",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Open",
+      "Review",
+      "Awarded",
+      "Closed"
+    ],
+    "summary": "ref",
+    "guide": "Compare each supplier on landed cost and delivery. Choose after checking quality, terms and other factors.",
+    "external": "No supplier website scraping or automatic purchase orders.",
+    "slug": "procureflow"
+  },
+  {
+    "id": "lead",
+    "name": "LeadFlow",
+    "group": "Customers",
+    "title": "Lead pipeline",
+    "description": "Capture enquiries, assign an owner, score urgency and manage a sales pipeline.",
+    "fields": [
+      {
+        "key": "company",
+        "label": "Company",
+        "kind": "text",
+        "example": "Acme Textiles",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "contact",
+        "label": "Contact name",
+        "kind": "text",
+        "example": "Demo Buyer",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "kind": "text",
+        "example": "buyer@example.test",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "need",
+        "label": "Requirement",
+        "kind": "textarea",
+        "example": "Automate wholesale orders",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "fit",
+        "label": "Fit",
+        "kind": "select",
+        "example": "High",
+        "options": [
+          "High",
+          "Medium",
+          "Low"
+        ],
+        "required": true
+      },
+      {
+        "key": "urgency",
+        "label": "Urgency",
+        "kind": "select",
+        "example": "This month",
+        "options": [
+          "This week",
+          "This month",
+          "Later"
+        ],
+        "required": true
+      },
+      {
+        "key": "owner",
+        "label": "Assigned owner",
+        "kind": "text",
+        "example": "Sales",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "permission",
+        "label": "Contact permission",
+        "kind": "select",
+        "example": "No",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "required": true
+      },
+      {
+        "key": "next",
+        "label": "Next action date",
+        "kind": "date",
+        "example": "tomorrow",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Interaction notes",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "New",
+      "Qualified",
+      "Meeting",
+      "Proposal",
+      "Won",
+      "Lost",
+      "Opted out"
+    ],
+    "summary": "company",
+    "guide": "Filter the pipeline by stage, prioritize follow-up dates and only contact eligible recipients.",
+    "external": "CRM sync and website intake not connected.",
+    "slug": "leadflow"
+  },
+  {
+    "id": "follow",
+    "name": "FollowFlow",
+    "group": "Customers",
+    "title": "Follow-up queue",
+    "description": "Manage follow-up dates, consent and next actions with draft reminders.",
+    "fields": [
+      {
+        "key": "contact",
+        "label": "Customer / prospect",
+        "kind": "text",
+        "example": "Demo Buyer",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "email",
+        "label": "Email",
+        "kind": "text",
+        "example": "buyer@example.test",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "stage",
+        "label": "Latest response",
+        "kind": "select",
+        "example": "Quote sent",
+        "options": [
+          "New",
+          "Quote sent",
+          "Replied",
+          "Opted out",
+          "Closed"
+        ],
+        "required": true
+      },
+      {
+        "key": "permission",
+        "label": "Permission",
+        "kind": "select",
+        "example": "Yes",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "required": true
+      },
+      {
+        "key": "last",
+        "label": "Last contact",
+        "kind": "date",
+        "example": "yesterday",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "delay",
+        "label": "Days until follow-up",
+        "kind": "number",
+        "example": 3,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "channel",
+        "label": "Channel",
+        "kind": "select",
+        "example": "Email",
+        "options": [
+          "Email",
+          "Phone task"
+        ],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Context",
+        "kind": "textarea",
+        "example": "Discuss the previously requested quotation.",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Pending",
+      "Draft ready",
+      "Completed",
+      "Suppressed"
+    ],
+    "summary": "contact",
+    "guide": "The due date follows the last contact. Replied, opted-out or non-permitted contacts are suppressed. Copy drafts for manual review.",
+    "external": "Automated email and scheduler not connected.",
+    "slug": "followflow"
+  },
+  {
+    "id": "review",
+    "name": "ReviewFlow",
+    "group": "Customers",
+    "title": "Feedback requests",
+    "description": "Track completed jobs and request neutral feedback only with permission.",
+    "fields": [
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "text",
+        "example": "Demo Customer",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "service",
+        "label": "Service or order",
+        "kind": "text",
+        "example": "Installation",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Completion date",
+        "kind": "date",
+        "example": "today",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "completed",
+        "label": "Service completed",
+        "kind": "select",
+        "example": "Yes",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "required": true
+      },
+      {
+        "key": "permission",
+        "label": "Permission to request feedback",
+        "kind": "select",
+        "example": "Yes",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "required": true
+      },
+      {
+        "key": "rating",
+        "label": "Rating 1–5 (optional)",
+        "kind": "text",
+        "example": "",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "feedback",
+        "label": "Feedback / response",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Pending",
+      "Draft ready",
+      "Requested manually",
+      "Response recorded",
+      "Suppressed"
+    ],
+    "summary": "customer",
+    "guide": "Track requests and feedback without selective review gating. Copy a neutral request only when eligible.",
+    "external": "Public review platform links and automatic outreach not connected.",
+    "slug": "reviewflow"
+  },
+  {
+    "id": "retain",
+    "name": "RetainFlow",
+    "group": "Customers",
+    "title": "Customer retention",
+    "description": "Identify inactive customers using configurable thresholds and consent.",
+    "fields": [
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "text",
+        "example": "Demo Retailer",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "segment",
+        "label": "Segment",
+        "kind": "text",
+        "example": "Wholesale",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "last",
+        "label": "Last purchase",
+        "kind": "date",
+        "example": "older",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "cutoff",
+        "label": "Inactivity threshold (days)",
+        "kind": "number",
+        "example": 90,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "permission",
+        "label": "Marketing permission",
+        "kind": "select",
+        "example": "Yes",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Previous relationship",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Review",
+      "Eligible",
+      "Contacted manually",
+      "Reactivated",
+      "Suppressed"
+    ],
+    "summary": "customer",
+    "guide": "Find inactive customers, review consent and manually copy an appropriate draft.",
+    "external": "No automated bulk campaigns or CRM synchronization.",
+    "slug": "retainflow"
+  },
+  {
+    "id": "connect",
+    "name": "ConnectFlow",
+    "group": "Customers",
+    "title": "WhatsApp workspace",
+    "description": "Prepare opted-in conversations, check phone formats and open WhatsApp manually.",
+    "fields": [
+      {
+        "key": "contact",
+        "label": "Contact",
+        "kind": "text",
+        "example": "Demo Buyer",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "phone",
+        "label": "International number, digits only",
+        "kind": "text",
+        "example": "919000000000",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "permission",
+        "label": "WhatsApp opt-in",
+        "kind": "select",
+        "example": "No",
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "required": true
+      },
+      {
+        "key": "message",
+        "label": "Message",
+        "kind": "textarea",
+        "example": "Your requested order details are ready for review.",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Consent record / context",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Ready",
+      "Sent manually",
+      "Suppressed"
+    ],
+    "summary": "contact",
+    "guide": "Only when opt-in is Yes does the app offer a manual WhatsApp conversation link. Review the destination and message before sending.",
+    "external": "No WhatsApp Business API, automatic send or delivery tracking.",
+    "slug": "connectflow"
+  },
+  {
+    "id": "chat",
+    "name": "ChatFlow",
+    "group": "Customers",
+    "title": "Knowledge base & support",
+    "description": "Maintain approved FAQ entries and use their actual text to answer support tickets.",
+    "fields": [
+      {
+        "key": "kind",
+        "label": "Record type",
+        "kind": "select",
+        "example": "FAQ",
+        "options": [
+          "Ticket",
+          "FAQ"
+        ],
+        "required": true
+      },
+      {
+        "key": "subject",
+        "label": "Question / FAQ topic",
+        "kind": "text",
+        "example": "How long does delivery take?",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "answer",
+        "label": "Approved answer or ticket notes",
+        "kind": "textarea",
+        "example": "Delivery timing is provided in the confirmed quotation.",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "owner",
+        "label": "Assigned to",
+        "kind": "text",
+        "example": "Support",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "keywords",
+        "label": "Search keywords (comma-separated)",
+        "kind": "textarea",
+        "example": "delivery, timing",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Open",
+      "Approved",
+      "Answered",
+      "Escalated",
+      "Archived"
+    ],
+    "summary": "subject",
+    "guide": "Create FAQ records, approve them, and look up an answer using the ticket question. Unmatched tickets are escalated.",
+    "external": "Rule-based knowledge lookup, no LLM or public chatbot endpoint.",
+    "slug": "chatflow"
+  },
+  {
+    "id": "book",
+    "name": "BookFlow",
+    "group": "Operations",
+    "title": "Appointments",
+    "description": "Create reservations and prevent overlapping resource bookings.",
+    "fields": [
+      {
+        "key": "customer",
+        "label": "Customer",
+        "kind": "text",
+        "example": "Demo Client",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "resource",
+        "label": "Resource / staff",
+        "kind": "text",
+        "example": "Consultant A",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Appointment date",
+        "kind": "date",
+        "example": "tomorrow",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "start",
+        "label": "Start time",
+        "kind": "time",
+        "example": "10:00",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "duration",
+        "label": "Duration in minutes",
+        "kind": "number",
+        "example": 30,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Appointment details",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Scheduled",
+      "Confirmed",
+      "Completed",
+      "Cancelled",
+      "No show"
+    ],
+    "summary": "customer",
+    "guide": "Calendar view lists active bookings. A reservation conflicts if the same resource already occupies overlapping time.",
+    "external": "No external calendar sync or automated reminders.",
+    "slug": "bookflow"
+  },
+  {
+    "id": "stock",
+    "name": "StockFlow",
+    "group": "Operations",
+    "title": "Inventory",
+    "description": "Track stock with movement history, reserved units and reorder quantities.",
+    "fields": [
+      {
+        "key": "sku",
+        "label": "SKU",
+        "kind": "text",
+        "example": "FAB-101",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "item",
+        "label": "Item name",
+        "kind": "text",
+        "example": "Denim fabric",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "opening",
+        "label": "Opening balance",
+        "kind": "number",
+        "example": 100,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "moves",
+        "label": "Movements CSV: date,quantity (+in / -out),reference",
+        "kind": "textarea",
+        "example": "2026-12-20,-20,Dispatch-01",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "reserved",
+        "label": "Reserved units",
+        "kind": "number",
+        "example": 25,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "threshold",
+        "label": "Low-stock threshold",
+        "kind": "number",
+        "example": 40,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "target",
+        "label": "Target available stock",
+        "kind": "number",
+        "example": 150,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "location",
+        "label": "Warehouse",
+        "kind": "text",
+        "example": "Main",
+        "options": [],
+        "required": true
+      }
+    ],
+    "statuses": [
+      "Active",
+      "On hold",
+      "Discontinued"
+    ],
+    "summary": "sku",
+    "guide": "Append stock movements to preserve inventory history. A low available balance produces a reorder recommendation.",
+    "external": "No live ERP, barcode scanner or supplier orders.",
+    "slug": "stockflow"
+  },
+  {
+    "id": "insight",
+    "name": "InsightFlow",
+    "group": "Operations",
+    "title": "Business reports",
+    "description": "Create period reports from verified business figures with trend and margin calculations.",
+    "fields": [
+      {
+        "key": "period",
+        "label": "Report name / period",
+        "kind": "text",
+        "example": "December 2026",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Report date",
+        "kind": "date",
+        "example": "today",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "sales",
+        "label": "Sales ₹",
+        "kind": "number",
+        "example": 125000,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "cost",
+        "label": "Costs ₹",
+        "kind": "number",
+        "example": 83000,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "orders",
+        "label": "Orders",
+        "kind": "number",
+        "example": 20,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "prior",
+        "label": "Comparable prior sales ₹",
+        "kind": "number",
+        "example": 100000,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Observations",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Reviewed",
+      "Final"
+    ],
+    "summary": "period",
+    "guide": "Enter reconciled figures, compare periods and print a management summary. Dashboard totals use actual saved records.",
+    "external": "Accounting data connectors and automated report delivery not connected.",
+    "slug": "insightflow"
+  },
+  {
+    "id": "team",
+    "name": "TeamFlow",
+    "group": "Operations",
+    "title": "Shift roster",
+    "description": "Schedule staff shifts and detect overlapping assignments.",
+    "fields": [
+      {
+        "key": "staff",
+        "label": "Staff member",
+        "kind": "text",
+        "example": "Operator A",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "role",
+        "label": "Role / site",
+        "kind": "text",
+        "example": "Warehouse",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Shift date",
+        "kind": "date",
+        "example": "tomorrow",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "start",
+        "label": "Start",
+        "kind": "time",
+        "example": "09:00",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "end",
+        "label": "End",
+        "kind": "time",
+        "example": "17:00",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Shift notes",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Scheduled",
+      "Confirmed",
+      "Completed",
+      "Cancelled"
+    ],
+    "summary": "staff",
+    "guide": "Use same-day shifts. The same staff member cannot have overlapping active shifts.",
+    "external": "No payroll, attendance devices or HR compliance integration.",
+    "slug": "teamflow"
+  },
+  {
+    "id": "web",
+    "name": "WebCare",
+    "group": "Operations",
+    "title": "Website service desk",
+    "description": "Track websites, manual uptime checks and actionable incident tickets.",
+    "fields": [
+      {
+        "key": "site",
+        "label": "Website URL",
+        "kind": "text",
+        "example": "https://example.test",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Check date",
+        "kind": "date",
+        "example": "today",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "code",
+        "label": "Observed HTTP status",
+        "kind": "number",
+        "example": 503,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "ms",
+        "label": "Observed latency (ms)",
+        "kind": "number",
+        "example": 2100,
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "owner",
+        "label": "Assigned owner",
+        "kind": "text",
+        "example": "Web team",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "notes",
+        "label": "Check evidence / action",
+        "kind": "textarea",
+        "example": "Example: service returned 503.",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Open",
+      "Investigating",
+      "Resolved",
+      "Monitoring"
+    ],
+    "summary": "site",
+    "guide": "Record a genuine check result, open the website in your browser and triage incident severity.",
+    "external": "No continuous monitoring, network probe or automatic website repair.",
+    "slug": "webcare"
+  },
+  {
+    "id": "social",
+    "name": "SocialFlow",
+    "group": "Marketing",
+    "title": "Content calendar",
+    "description": "Plan posts, maintain approvals and record manually verified publication.",
+    "fields": [
+      {
+        "key": "channel",
+        "label": "Channel",
+        "kind": "select",
+        "example": "Instagram",
+        "options": [
+          "Instagram",
+          "LinkedIn",
+          "Facebook",
+          "Other"
+        ],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Publication date",
+        "kind": "date",
+        "example": "tomorrow",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "time",
+        "label": "Publication time",
+        "kind": "time",
+        "example": "10:00",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "title",
+        "label": "Campaign / post title",
+        "kind": "text",
+        "example": "Order processing tip",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "copy",
+        "label": "Caption",
+        "kind": "textarea",
+        "example": "Reduce repetitive order entry with a clear approval workflow.",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "asset",
+        "label": "Creative reference / link",
+        "kind": "text",
+        "example": "",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "published",
+        "label": "Published post URL (optional)",
+        "kind": "text",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "Draft",
+      "Approved",
+      "Published manually",
+      "Cancelled"
+    ],
+    "summary": "title",
+    "guide": "Use calendar, copy captions and record actual publication links. Approval does not publish anything.",
+    "external": "No automated social posting or analytics integration.",
+    "slug": "socialflow"
+  },
+  {
+    "id": "voice",
+    "name": "VoiceFlow",
+    "group": "Operations",
+    "title": "Call desk",
+    "description": "Capture call notes, assign callbacks and track missed-call resolution.",
+    "fields": [
+      {
+        "key": "caller",
+        "label": "Caller",
+        "kind": "text",
+        "example": "Demo Caller",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "phone",
+        "label": "Callback number",
+        "kind": "text",
+        "example": "",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "type",
+        "label": "Call category",
+        "kind": "select",
+        "example": "Sales",
+        "options": [
+          "Sales",
+          "Support",
+          "Billing",
+          "Other"
+        ],
+        "required": true
+      },
+      {
+        "key": "urgency",
+        "label": "Urgency",
+        "kind": "select",
+        "example": "Normal",
+        "options": [
+          "Normal",
+          "Urgent"
+        ],
+        "required": true
+      },
+      {
+        "key": "reason",
+        "label": "Call summary",
+        "kind": "textarea",
+        "example": "Interested in a wholesale automation demo",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "owner",
+        "label": "Callback owner",
+        "kind": "text",
+        "example": "Support",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "date",
+        "label": "Callback due date",
+        "kind": "date",
+        "example": "tomorrow",
+        "options": [],
+        "required": true
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution / follow-up notes",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
+      }
+    ],
+    "statuses": [
+      "New",
+      "Callback due",
+      "In progress",
+      "Resolved",
+      "Closed"
+    ],
+    "summary": "caller",
+    "guide": "Create a triage record and prioritize urgent callbacks. Log the actual callback outcome manually.",
+    "external": "No phone connection, audio recording, speech recognition or live voice agent.",
+    "slug": "voiceflow"
+  }
+]

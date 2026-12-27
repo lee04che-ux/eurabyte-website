@@ -49,3 +49,17 @@ export async function captureTestOrder(c:Config,s:Session) {
  if(captured.id!==s.orderId||captured.status!=="COMPLETED"||captured.purchase_units?.length!==1||completedUnit?.reference_id!==REFERENCE||payment?.status!=="COMPLETED"||payment?.amount?.value!==PRICE||payment?.amount?.currency_code!==CURRENCY||typeof payment?.id!=="string")throw new Error("Sandbox payment not complete");
  return {id:payment.id,status:"COMPLETED",amount:PRICE,currency:CURRENCY,test:true};
 }
+
+export const SUBSCRIPTION_COOKIE="eurabyte_subscription_test";
+export const sandboxPlanIds=()=>({starter:process.env.PAYPAL_SANDBOX_STARTER_PLAN_ID,growth:process.env.PAYPAL_SANDBOX_GROWTH_PLAN_ID,pro:process.env.PAYPAL_SANDBOX_PRO_PLAN_ID});
+type SubSession={id:string;planId:string;customId:string;expires:number};
+export function sealSubscription(s:SubSession,c:Config){const body=Buffer.from(JSON.stringify(s)).toString("base64url");return body+"."+createHmac("sha256",c.secret).update("subscription:"+body).digest("base64url")}
+export function unsealSubscription(raw:string|undefined,c:Config):SubSession|null{try{if(!raw||raw.length>2048)return null;const [body,sig,...rest]=raw.split(".");if(rest.length||!body||!sig||!validAccess(sig,createHmac("sha256",c.secret).update("subscription:"+body).digest("base64url")))return null;const s=JSON.parse(Buffer.from(body,"base64url").toString());return /^I-[A-Z0-9-]+$/.test(s.id)&&/^P-[A-Z0-9-]+$/.test(s.planId)&&typeof s.customId==="string"&&s.expires>Date.now()?s:null}catch{return null}}
+export async function createSandboxSubscription(c:Config,plan:string){const ids=sandboxPlanIds();const planId=ids[plan as keyof typeof ids];if(!planId||!/^P-[A-Z0-9-]+$/.test(planId))throw Error("Sandbox billing plan is not configured.");const customId="eurabyte-test-"+randomUUID();
+ const p=await call(c,"/v1/billing/plans/"+encodeURIComponent(planId),"GET");if(p.id!==planId||p.status!=="ACTIVE")throw Error("Sandbox billing plan is not active.");
+ const j=await call(c,"/v1/billing/subscriptions","POST",{plan_id:planId,custom_id:customId,application_context:{brand_name:"EURABYTE Sandbox",shipping_preference:"NO_SHIPPING",user_action:"SUBSCRIBE_NOW",return_url:c.origin+"/products/subscription-test?returned=1",cancel_url:c.origin+"/products/subscription-test?cancelled=1"}},randomUUID());
+ if(typeof j.id!=="string"||!/^I-[A-Z0-9-]+$/.test(j.id))throw Error("Invalid subscription response.");
+ const link=j.links?.find((l:{rel?:string;href?:string})=>l.rel==="approve"&&typeof l.href==="string");if(!link)throw Error("Missing approval link.");const u=new URL(link.href);if(u.protocol!=="https:"||u.hostname!=="www.sandbox.paypal.com"||u.username||u.password)throw Error("Unexpected approval URL.");
+ return {approvalUrl:u.href,session:{id:j.id,planId,customId,expires:Date.now()+30*60*1000}};
+}
+export async function verifySandboxSubscription(c:Config,s:SubSession){const j=await call(c,"/v1/billing/subscriptions/"+encodeURIComponent(s.id),"GET");if(j.id!==s.id||j.plan_id!==s.planId||j.custom_id!==s.customId)throw Error("Subscription verification failed.");if(!["APPROVAL_PENDING","APPROVED","ACTIVE","SUSPENDED","CANCELLED","EXPIRED"].includes(j.status))throw Error("Unknown status.");return {status:j.status,test:true,accessGranted:false}}
