@@ -19,4 +19,4 @@ export async function middleware(request: NextRequest) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
-export const config = { matcher: ["/dashboard/:path*"] };
+export const config = { matcher: ["/","/products/:path*","/contact","/dashboard/:path*","/login"] };
