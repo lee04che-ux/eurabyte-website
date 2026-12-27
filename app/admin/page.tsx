@@ -12,28 +12,33 @@ export default function AdminDashboard() {
  const [email,setEmail] = useState("");
  const [notes,setNotes] = useState<Record<string,string>>({});
  const [filter,setFilter] = useState("all");
- const supabase = supabaseBrowser();
 
  async function load() {
    setLoading(true); setError("");
+   try {
+   const supabase = supabaseBrowser();
    const {data:{session}} = await supabase.auth.getSession();
    if(!session) { window.location.href="/admin/login"; return; }
    setEmail(session.user.email || "");
    const response = await fetch("/api/admin/enquiries",{headers:{Authorization:`Bearer ${session.access_token}`}});
    const result = await response.json();
-   if(!response.ok) setError(result.error || "Unable to load enquiries.");
+   if(!response.ok) { setRows([]); setNotes({}); setError(result.error || "Unable to load enquiries."); }
    else { setRows(result.enquiries || []); setNotes(Object.fromEntries((result.enquiries || []).map((r:Enquiry)=>[r.id,r.internal_notes || ""]))); }
-   setLoading(false);
+   } catch { setRows([]); setNotes({}); setEmail(""); setError("Admin is unavailable. Check the Supabase environment configuration or try again."); }
+   finally { setLoading(false); }
  }
  useEffect(()=>{ load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ },[]);
  async function update(id:string, patch:Record<string,string>) {
+   try {
+   const supabase = supabaseBrowser();
    const {data:{session}} = await supabase.auth.getSession();
    if(!session) { window.location.href="/admin/login"; return; }
    const response = await fetch("/api/admin/enquiries",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({id,...patch})});
    const result = await response.json();
    if(!response.ok) setError(result.error || "Update failed."); else await load();
+   } catch { setError("Unable to update enquiries. Check your connection or configuration."); }
  }
- async function logout(){ await supabase.auth.signOut(); window.location.href="/admin/login"; }
+ async function logout(){ try { await supabaseBrowser().auth.signOut(); } catch { setError("Admin connection is unavailable."); } finally { setRows([]); setNotes({}); setEmail(""); window.location.href="/admin/login"; } }
  const sources = Object.entries(rows.reduce<Record<string, number>>((counts, row) => {
    const source = row.attribution?.utm_source || "Untagged";
    counts[source] = (counts[source] || 0) + 1;
