@@ -1,23 +1,33 @@
-import {redirect} from "next/navigation";
 import Link from "next/link";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import AccountShell from "@/components/AccountShell";
+import AccountLegacyRedirect from "@/components/AccountLegacyRedirect";
 import ProductArt from "@/components/ProductArt";
 import {products,getProduct} from "@/lib/products";
-import {customerSession,workspacesFor,sandboxEnabled} from "@/lib/subscription-server";
-import {workspacePath,managePath,workspaceActive,displayStatus,formatDate,tenantHostname} from "@/lib/subscriptions";
-import {ArrowUpRight,LogOut,ArrowRight,Settings} from "lucide-react";
+import {requireAccount} from "@/lib/account-server";
+import {workspacesFor,sandboxEnabled} from "@/lib/subscription-server";
+import {type Workspace,workspaceActive,workspacePath,formatDate} from "@/lib/subscriptions";
+import {ArrowRight,ArrowUpRight,Layers3,CheckCircle2,Grid2X2,AlertCircle} from "lucide-react";
 import s from "./customer.module.css";
 export const dynamic="force-dynamic";
+export const metadata={title:"Dashboard",robots:{index:false,follow:false}};
 export default async function Dashboard(){
- const {client,user}=await customerSession();if(!user)redirect("/login?next=/dashboard");
- const name=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name:"Customer";
- const workspaces=await workspacesFor(client,user.id);const active=workspaces.filter(workspaceActive);
- const available=products.filter(p=>!workspaces.some(w=>w.product_slug===p.slug));
- return <><Header/><main className={s.main}><div className={s.wrap}>
- <section className={s.hero}><div><span>My account</span><h1>Welcome, {name}.</h1><p>Manage your product subscriptions and dedicated business workspaces.</p><Link className={s.primary} href="/products">Browse all products <ArrowUpRight size={16}/></Link></div><div className={s.heroTools}><div className={s.heroToolsHead}><strong>Your account</strong><small>{sandboxEnabled()?"Sandbox billing":"Product billing"}</small></div><div className={s.accountMetrics}><div><strong>{active.length}</strong><span>Active workspaces</span></div><div><strong>{workspaces.length}</strong><span>Subscriptions</span></div></div>{sandboxEnabled()&&<p className={s.accountNote}>Test subscriptions and records are isolated from future live payments.</p>}</div></section>
- <section id="subscriptions" className={s.section}><div className={s.head}><div><h2>My subscriptions</h2><p>Open an active workspace or manage your individual product subscription.</p></div></div>{workspaces.length===0?<div className={s.empty}><strong>No subscriptions yet</strong><p>Try an application, then activate its dedicated workspace.</p><Link className={s.primary} href="/products">Explore products <ArrowRight size={16}/></Link></div>:<div className={s.subscriptionGrid}>{workspaces.map(w=>{const p=getProduct(w.product_slug);if(!p)return null;const on=workspaceActive(w);return <article className={s.subscriptionCard} key={w.id}><ProductArt className={s.photo} slug={p.slug}/><div className={s.subscriptionBody}><div className={s.subscriptionTop}><h3>{p.name}</h3><span className={on?s.activePill:s.inactivePill}>{displayStatus(w)}</span></div><p>{w.business_name}</p><small className={s.domain}>{tenantHostname(w)}</small><span className={s.expiry}>{w.environment==="sandbox"?"Simulated payment · ":""}{on?"Available until "+formatDate(w.period_end):"Access locked"}</span><div className={s.subscriptionActions}><Link className={s.primary} href={on?workspacePath(w):"/checkout/"+w.product_slug}>{on?"Open workspace":"Reactivate"} <ArrowUpRight size={15}/></Link><Link className={s.manage} href={managePath(w)}><Settings size={15}/> Manage</Link></div></div></article>})}</div>}</section>
- <section id="applications" className={s.section}><div className={s.head}><div><h2>Explore applications</h2><p>Browse the demos and subscribe to the products that suit your workflow.</p></div><Link href="/products">View catalogue ↗</Link></div><div className={s.grid}>{available.map(p=><article key={p.slug} className={s.card}><Link href={"/products/"+p.slug}><ProductArt slug={p.slug} className={s.photo}/></Link><div><small>{p.title}</small><h3>{p.name}</h3><div className={s.exploreActions}><Link href={"/workspace/tools/"+p.slug}>Try demo <ArrowUpRight size={14}/></Link><Link href={"/checkout/"+p.slug}>Subscribe <ArrowRight size={14}/></Link></div></div></article>)}</div>{!available.length&&<p>You've explored all available subscription products.</p>}</section>
- <section id="account" className={s.profile}><div><h2>Profile</h2><p>Signed in securely with Google.</p></div><dl><div><dt>Name</dt><dd>{name}</dd></div><div><dt>Email</dt><dd>{user.email}</dd></div><div><dt>Account</dt><dd>Signed in</dd></div></dl><form action="/auth/logout" method="post"><button className={s.secondary} type="submit"><LogOut size={16}/> Sign out</button></form></section>
- </div></main><Footer/></>;
+ const {client,user,name,email}=await requireAccount("/dashboard");
+ let workspaces:Workspace[]=[];let loadFailed=false;
+ try{workspaces=await workspacesFor(client,user.id)}catch{loadFailed=true}
+ const active=workspaces.filter(workspaceActive);
+ return <AccountShell current="dashboard" name={name} email={email}>
+  <AccountLegacyRedirect/>
+  <header className={s.pageHead}><div><span className={s.eyebrow}>Your account</span><h1>Dashboard</h1><p>Welcome back, {name}. Pick up where you left off.</p></div><Link className={s.primary} href="/dashboard/applications">Explore applications <ArrowUpRight size={16}/></Link></header>
+  {loadFailed?<div className={s.errorState}><AlertCircle size={20}/><div><strong>We couldn’t load your workspaces.</strong><p>Try opening the dashboard again.</p><Link href="/dashboard">Reload dashboard</Link></div></div>:<>
+  <div className={s.stats}>
+   <Link href="/dashboard/subscriptions?status=active" className={s.stat}><span className={s.statIcon}><CheckCircle2 size={19}/></span><span className={s.statLabel}>Active workspaces</span><strong>{active.length}</strong><span className={s.statAction}>View workspaces <ArrowRight size={14}/></span></Link>
+   <Link href="/dashboard/subscriptions" className={s.stat}><span className={s.statIcon}><Layers3 size={19}/></span><span className={s.statLabel}>My subscriptions</span><strong>{workspaces.length}</strong><span className={s.statAction}>Manage subscriptions <ArrowRight size={14}/></span></Link>
+   <Link href="/dashboard/applications" className={s.stat}><span className={s.statIcon}><Grid2X2 size={19}/></span><span className={s.statLabel}>Available applications</span><strong>{products.length}</strong><span className={s.statAction}>Browse catalogue <ArrowRight size={14}/></span></Link>
+  </div>
+  <section className={s.section}><div className={s.sectionHead}><div><h2>Continue working</h2><p>Open any of your active product workspaces.</p></div>{active.length>0&&<Link className={s.textLink} href="/dashboard/subscriptions">View all subscriptions <ArrowRight size={15}/></Link>}</div>
+   {active.length? <div className={s.quickList}>{active.slice(0,4).map(w=>{const p=getProduct(w.product_slug);return p?<Link key={w.id} className={s.quickRow} href={workspacePath(w)}><ProductArt slug={p.slug} className={s.quickImage}/><div><h3>{p.name}</h3><p>{w.business_name}</p></div><span className={s.quickUntil}>Until {formatDate(w.period_end)}</span><ArrowUpRight size={18}/></Link>:null})}</div>:<div className={s.empty}><div className={s.emptyIcon}><Layers3 size={25}/></div><h3>No active workspaces</h3><p>Try a product demo and activate your own dedicated workspace when you’re ready.</p><Link className={s.primary} href="/dashboard/applications">Find an application <ArrowRight size={16}/></Link></div>}
+  </section>
+  </>}
+  {sandboxEnabled()&&<div className={s.info}><span className={s.infoDot}/><div><strong>Sandbox billing is enabled</strong><p>Test subscriptions are isolated from live billing. No real charges are made.</p></div></div>}
+ </AccountShell>;
 }

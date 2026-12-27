@@ -17,7 +17,7 @@ export default async function Manage({params}:{params:Promise<{subdomain:string}
  const {data,error}=await client.from("workspace_payments").select("id,provider,payment_ref,currency,amount_minor,state,created_at").eq("workspace_id",w.id).order("created_at",{ascending:false}).limit(50);
  const payments=(data??[]) as Payment[];
  const active=workspaceActive(w);const domainReady=w.environment==="live"&&process.env.EURABYTE_TENANT_DOMAINS_ENABLED==="true";
- return <><Header/><main className={s.main}><div className={s.wrap}><Link href="/dashboard" className={s.back}><ArrowLeft size={16}/> My account</Link>
+ return <><Header/><main className={s.main}><div className={s.wrap}><Link href="/dashboard/subscriptions" className={s.back}><ArrowLeft size={16}/> My subscriptions</Link>
  <div className={s.intro}><span className={s.kicker}>{product.name} · {w.environment==="sandbox"?"Sandbox subscription":"Subscription"}</span><h1>{w.business_name}</h1><p>Manage this product subscription and workspace access.</p></div>
  <div className={s.grid}><section className={s.card}><div className={active?s.pill:s.pill+" "+s.pillOff}>{displayStatus(w)}</div><h2 style={{marginTop:12}}>{product.name}</h2><dl className={s.details}>
  <div><dt>Plan</dt><dd>Starter monthly</dd></div><div><dt>Monthly price</dt><dd>{formatAmount(w.amount_minor,w.currency)}</dd></div><div><dt>Payment</dt><dd>{w.payment_state==="simulated_paid"?"Simulated · no money charged":"Paid"}</dd></div><div><dt>Current period ends</dt><dd>{formatDate(w.period_end)}</dd></div>
