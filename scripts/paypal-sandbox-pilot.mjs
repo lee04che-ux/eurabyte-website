@@ -6,15 +6,12 @@ const productName="EURABYTE OrderFlow Sandbox";
 export async function provisionPilot(env=process.env,request=fetch){
  if(env.VERCEL_ENV!=="preview"||env.VERCEL_GIT_COMMIT_REF!=="integration/paypal-billing-preflight"||env.PAYPAL_SANDBOX_PILOT_PROVISION!=="true"||env.PAYPAL_MODE!=="sandbox")throw Error("Sandbox pilot provisioning is disabled.");
  const c=configuration(env);
- const url=new URL(env.NEXT_PUBLIC_SUPABASE_URL||"");
- if(url.hostname!=="xcbxtyouiyswewvxpvgn.supabase.co"||url.protocol!=="https:")throw Error("Unexpected price database.");
- const publicKey=env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
- if(!publicKey)throw Error("Price database credentials missing.");
- const pricing=await request(url.origin+"/rest/v1/product_prices?select=amount_minor,currency&product_slug=eq.orderflow&currency=eq.EUR&active=eq.true",{headers:{apikey:publicKey,...(publicKey.startsWith("eyJ")?{Authorization:"Bearer "+publicKey}:{})},redirect:"error",signal:AbortSignal.timeout(12000)});
- if(!pricing.ok)throw Error("Price query failed ("+pricing.status+").");
- const rows=await pricing.json();
- if(!Array.isArray(rows)||rows.length!==1||rows[0].currency!=="EUR"||!Number.isSafeInteger(rows[0].amount_minor)||rows[0].amount_minor<=0)throw Error("OrderFlow test price is unavailable or ambiguous.");
- const amount=(rows[0].amount_minor/100).toFixed(2);
+ // Explicit one-time test quote, retrieved from the product_prices table by the operator.
+ // Never use this input as a production or customer-facing price source.
+ const rawMinor=env.PAYPAL_SANDBOX_PILOT_PRICE_MINOR;
+ const minor=Number(rawMinor);
+ if(!/^[1-9][0-9]{0,7}$/.test(rawMinor||"")||!Number.isSafeInteger(minor))throw Error("OrderFlow test quote missing.");
+ const amount=(minor/100).toFixed(2);
  const auth=await request(c.base+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+Buffer.from(c.client+":"+c.secret).toString("base64"),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials",redirect:"error",signal:AbortSignal.timeout(12000)});
  if(!auth.ok)throw Error("Sandbox OAuth failed ("+auth.status+").");
  const token=(await auth.json()).access_token;if(typeof token!=="string"||!token)throw Error("Missing Sandbox access token.");
@@ -40,7 +37,7 @@ export async function provisionPilot(env=process.env,request=fetch){
  }
  let createdPlan=false;
  if(!plan){
-  plan=await call("/v1/billing/plans",{product_id:productId,name,description:"Sandbox monthly plan only. No live billing.",status:"ACTIVE",billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:amount,currency_code:"EUR"}}}],payment_preferences:{auto_bill_outstanding:false,setup_fee_failure_action:"CANCEL",payment_failure_threshold:1}},"eurabyte-of-sb-eur-"+rows[0].amount_minor+"-v1");
+  plan=await call("/v1/billing/plans",{product_id:productId,name,description:"Sandbox monthly plan only. No live billing.",status:"ACTIVE",billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:amount,currency_code:"EUR"}}}],payment_preferences:{auto_bill_outstanding:false,setup_fee_failure_action:"CANCEL",payment_failure_threshold:1}},"eurabyte-of-sb-eur-"+minor+"-v1");
   if(!plan.id)throw Error("Plan creation did not return an ID.");
   plan=await call("/v1/billing/plans/"+encodeURIComponent(plan.id));createdPlan=true;
  }
