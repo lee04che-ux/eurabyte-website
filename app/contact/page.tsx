@@ -1,8 +1,25 @@
+import { getProduct } from "@/lib/products";
+import { isWorkflowKey } from "@/lib/workflows";
 import type { Metadata } from "next";
+import { ArrowUpRight, Mail } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ContactForm from "@/components/ContactForm";
-export const metadata: Metadata = { title: "Contact" };
-export default function Contact() {
- return <><Header/><main className="section"><div className="container" style={{display:"grid",gridTemplateColumns:"0.8fr 1.2fr",gap:55,alignItems:"start"}}><div><div className="eyebrow">Start a conversation</div><h1 className="heading" style={{margin:"18px 0"}}>Tell us what you're looking to build.</h1><p className="muted" style={{lineHeight:1.8}}>Share a little about your business challenge or product idea. We'll review your enquiry and get back to you about the next steps.</p><div style={{marginTop:35}}><b>Prefer email?</b><p><a href="mailto:hello@eurabyte.com" style={{color:"#168f82"}}>hello@eurabyte.com</a></p></div><div className="card" style={{marginTop:30,background:"#f5f8f8"}}><b style={{fontSize:14}}>What happens next?</b><p className="muted" style={{fontSize:13,lineHeight:1.7,marginBottom:0}}>We'll review your requirements, ask any necessary questions and arrange an introductory discussion if there's a good fit.</p></div></div><ContactForm/></div></main><Footer/></>;
+
+export const metadata: Metadata = { title: "Discuss a project" };
+
+export default async function Contact({ searchParams }: { searchParams: Promise<{service?: string; workflow?: string; product?: string}> }) {
+  const {service, workflow, product} = await searchParams;
+  const selectedProduct = getProduct(product);
+  return <><Header/><main className="brief-page">
+    <div className="container contact-layout">
+      <section className="brief-intro motion-brief-intro">
+        <p className="agency-eyebrow">Start a conversation</p>
+        <h1>Let’s make your <span>next move.</span></h1>
+        <p>Share the problem you want to solve or the product you want to build. We’ll review your brief and follow up by email.</p>
+        <a className="brief-email" href="mailto:contactus@eurabyte.com"><Mail size={18}/>contactus@eurabyte.com<ArrowUpRight size={16}/></a>
+      </section>
+      <ContactForm product={selectedProduct?.name} service={selectedProduct ? "AI and workflow automation" : service} workflow={isWorkflowKey(workflow) ? workflow : undefined}/>
+    </div>
+  </main><Footer/></>;
 }
