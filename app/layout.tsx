@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import CampaignCapture from "@/components/CampaignCapture";
 import type { Metadata } from "next";
 import "./globals.css";
+import "./polish.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eurabyte.com"),

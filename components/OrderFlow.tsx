@@ -8,7 +8,7 @@ import {supabaseBrowser} from "@/lib/supabaseBrowser";
 import {type Order,type OrderStatus,validateOrder,transitions,csvOrders} from "@/lib/orderflow";
 const cloudEnabled=process.env.NEXT_PUBLIC_ORDERFLOW_PILOT_ENABLED==="true";
 const empty=():Order=>({id:crypto.randomUUID(),reference:"",customer:"",orderDate:new Date().toISOString().slice(0,10),deliveryDate:new Date().toISOString().slice(0,10),currency:"INR",notes:"",lines:[{sku:"",quantity:1,unitPrice:0,expectedPrice:0}],status:"Draft",version:0});
-const sample=():Order=>({...empty(),reference:"DEMO-1001",customer:"Example Textiles (synthetic)",lines:[{sku:"FAB-101",quantity:100,unitPrice:125,expectedPrice:125},{sku:"FAB-205",quantity:25,unitPrice:240,expectedPrice:240}]});
+const sample=():Order=>({...empty(),reference:"DEMO-1001",customer:"Example Business (synthetic)",lines:[{sku:"ITEM-101",quantity:100,unitPrice:125,expectedPrice:125},{sku:"ITEM-205",quantity:25,unitPrice:240,expectedPrice:240}]});
 const row=(r:any):Order=>({...r.payload,id:r.id,status:r.status,version:r.version});
 export default function OrderFlow(){
  const [orders,setOrders]=useState<Order[]>([]),[draft,setDraft]=useState<Order|null>(null),[mode,setMode]=useState<"demo"|"cloud">("demo"),[client,setClient]=useState<SupabaseClient|null>(null),[user,setUser]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[query,setQuery]=useState(""),[filter,setFilter]=useState("All");

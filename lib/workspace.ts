@@ -6,7 +6,7 @@ export const moduleFor=(slug:string)=>modules.find(m=>m.slug===slug);
 export type Fields=Record<string,string>;
 export type Row={id:string;status:string;data:Fields;createdAt:string;updatedAt:string};
 export type Result={metrics:Record<string,string|number>;detail:(string|number)[][];action:string;draft:string;blocked:boolean};
-export const plans=[{id:"starter",name:"Starter",setup:199,monthly:49,limit:1,description:"One standard workflow and email support."},{id:"growth",name:"Managed Growth",setup:500,monthly:249,limit:3,description:"Up to three standard workflows and monthly review."},{id:"pro",name:"Managed Pro",setup:1000,monthly:499,limit:17,description:"Scoped complex integrations, usage and agreed service levels."}] as const;
+export const plans=[{id:"starter",name:"Starter",setup:199,monthly:49,limit:1,description:"One selected workflow and email support."},{id:"growth",name:"Managed Growth",setup:500,monthly:249,limit:3,description:"Up to three selected workflows and monthly review."},{id:"pro",name:"Managed Pro",setup:1000,monthly:499,limit:17,description:"Scoped complex integrations, usage and agreed service levels."}] as const;
 const day=86400000;
 export function today(){return new Date().toISOString().slice(0,10)}
 function date(v:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||Number.isNaN(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw Error("Enter a valid date.");return Date.parse(v)}

@@ -18,7 +18,7 @@
         "key": "customer",
         "label": "Buyer / company",
         "kind": "text",
-        "example": "Acme Textiles",
+        "example": "Example Business",
         "options": [],
         "required": true
       },
@@ -42,7 +42,7 @@
         "key": "lines",
         "label": "Order lines CSV: SKU,quantity,unit_price,expected_price",
         "kind": "textarea",
-        "example": "FAB-101,100,125,125\nFAB-205,25,240,240",
+        "example": "ITEM-101,100,125,125\nITEM-205,25,240,240",
         "options": [],
         "required": true
       },
@@ -86,7 +86,7 @@
         "key": "customer",
         "label": "Customer",
         "kind": "text",
-        "example": "Acme Textiles",
+        "example": "Example Business",
         "options": [],
         "required": true
       },
@@ -110,7 +110,7 @@
         "key": "lines",
         "label": "Quote lines CSV: item,quantity,unit_price",
         "kind": "textarea",
-        "example": "Fabric roll,100,125.50\nSample pack,5,300",
+        "example": "Item A,100,125.50\nSample pack,5,300",
         "options": [],
         "required": true
       },
@@ -170,7 +170,7 @@
         "key": "customer",
         "label": "Customer",
         "kind": "text",
-        "example": "Acme Textiles",
+        "example": "Example Business",
         "options": [],
         "required": true
       },
@@ -237,7 +237,7 @@
         "key": "item",
         "label": "Required item",
         "kind": "text",
-        "example": "Denim fabric",
+        "example": "Item A",
         "options": [],
         "required": true
       },
@@ -288,7 +288,7 @@
         "key": "company",
         "label": "Company",
         "kind": "text",
-        "example": "Acme Textiles",
+        "example": "Example Business",
         "options": [],
         "required": true
       },
@@ -312,7 +312,7 @@
         "key": "need",
         "label": "Requirement",
         "kind": "textarea",
-        "example": "Automate wholesale orders",
+        "example": "Automate incoming orders",
         "options": [],
         "required": true
       },
@@ -586,7 +586,7 @@
         "key": "segment",
         "label": "Segment",
         "kind": "text",
-        "example": "Wholesale",
+        "example": "Returning customers",
         "options": [],
         "required": true
       },
@@ -842,7 +842,7 @@
         "key": "sku",
         "label": "SKU",
         "kind": "text",
-        "example": "FAB-101",
+        "example": "ITEM-101",
         "options": [],
         "required": true
       },
@@ -850,7 +850,7 @@
         "key": "item",
         "label": "Item name",
         "kind": "text",
-        "example": "Denim fabric",
+        "example": "Item A",
         "options": [],
         "required": true
       },
@@ -1252,7 +1252,7 @@
         "key": "reason",
         "label": "Call summary",
         "kind": "textarea",
-        "example": "Interested in a wholesale automation demo",
+        "example": "Interested in a business workflow demo",
         "options": [],
         "required": true
       },

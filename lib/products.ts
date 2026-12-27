@@ -5,7 +5,7 @@ export const products = [
     "group": "Commerce",
     "title": "Purchase orders",
     "description": "Capture multi-line purchase orders, flag mismatches and approve checked totals.",
-    "audience": "Textile, distribution & manufacturing",
+    "audience": "Purchasing and operations teams",
     "steps": [
       "Capture order",
       "Check quantities and prices",
@@ -37,7 +37,7 @@ export const products = [
     "group": "Commerce",
     "title": "Quotations",
     "description": "Build multi-item, tax-aware quotations and print a customer-ready document.",
-    "audience": "Sales teams & service providers",
+    "audience": "Sales and commercial teams",
     "steps": [
       "Enter items",
       "Calculate totals",
@@ -69,7 +69,7 @@ export const products = [
     "group": "Commerce",
     "title": "Receivables",
     "description": "Track invoice balances, part payments, overdue accounts and customer reminders.",
-    "audience": "Finance teams & wholesalers",
+    "audience": "Finance and accounts teams",
     "steps": [
       "Record invoice",
       "Log receipts",
@@ -101,7 +101,7 @@ export const products = [
     "group": "Commerce",
     "title": "Supplier comparisons",
     "description": "Compare landed costs, freight and lead times across supplier quotations.",
-    "audience": "Purchasing & sourcing",
+    "audience": "Purchasing and sourcing teams",
     "steps": [
       "Collect offers",
       "Compare landed costs",
@@ -133,7 +133,7 @@ export const products = [
     "group": "Customers",
     "title": "Lead pipeline",
     "description": "Capture enquiries, assign an owner, score urgency and manage a sales pipeline.",
-    "audience": "Sales teams & growing businesses",
+    "audience": "Sales and enquiry management teams",
     "steps": [
       "Capture prospect",
       "Qualify and assign",
@@ -161,7 +161,7 @@ export const products = [
     "group": "Customers",
     "title": "Follow-up queue",
     "description": "Manage follow-up dates, consent and next actions with draft reminders.",
-    "audience": "Sales & customer success",
+    "audience": "Sales and customer success teams",
     "steps": [
       "Check permission",
       "Calculate due date",
@@ -189,7 +189,7 @@ export const products = [
     "group": "Customers",
     "title": "Feedback requests",
     "description": "Track completed jobs and request neutral feedback only with permission.",
-    "audience": "Hospitality, retail & services",
+    "audience": "Customer experience teams",
     "steps": [
       "Confirm completion",
       "Draft neutral request",
@@ -217,7 +217,7 @@ export const products = [
     "group": "Customers",
     "title": "Customer retention",
     "description": "Identify inactive customers using configurable thresholds and consent.",
-    "audience": "Retail & repeat-purchase businesses",
+    "audience": "Customer relationship teams",
     "steps": [
       "Check last purchase",
       "Review eligibility",
@@ -234,7 +234,7 @@ export const products = [
       },
       {
         "label": "Segment",
-        "value": "Wholesale"
+        "value": "Returning customers"
       }
     ],
     "status": "Review"
@@ -262,7 +262,7 @@ export const products = [
       },
       {
         "label": "Contact",
-        "value": "Demo Buyer"
+        "value": "Demo contact"
       }
     ],
     "status": "Draft"
@@ -273,7 +273,7 @@ export const products = [
     "group": "Customers",
     "title": "Knowledge base & support",
     "description": "Maintain approved FAQ entries and use their actual text to answer support tickets.",
-    "audience": "Support teams & service businesses",
+    "audience": "Support and knowledge management teams",
     "steps": [
       "Maintain FAQs",
       "Match question",
@@ -301,7 +301,7 @@ export const products = [
     "group": "Operations",
     "title": "Appointments",
     "description": "Create reservations and prevent overlapping resource bookings.",
-    "audience": "Clinics, salons & consultants",
+    "audience": "Teams that manage appointments",
     "steps": [
       "Choose resource",
       "Check availability",
@@ -333,7 +333,7 @@ export const products = [
     "group": "Operations",
     "title": "Inventory",
     "description": "Track stock with movement history, reserved units and reorder quantities.",
-    "audience": "Retail, wholesale & warehousing",
+    "audience": "Teams that manage stock",
     "steps": [
       "Record movements",
       "Check available stock",
@@ -365,7 +365,7 @@ export const products = [
     "group": "Operations",
     "title": "Business reports",
     "description": "Create period reports from verified business figures with trend and margin calculations.",
-    "audience": "Owners & operations leaders",
+    "audience": "Business owners and reporting teams",
     "steps": [
       "Enter period data",
       "Calculate metrics",
@@ -397,7 +397,7 @@ export const products = [
     "group": "Operations",
     "title": "Shift roster",
     "description": "Schedule staff shifts and detect overlapping assignments.",
-    "audience": "Restaurants, factories & retail",
+    "audience": "Teams that schedule staff",
     "steps": [
       "Enter shift",
       "Check conflicts",
@@ -429,7 +429,7 @@ export const products = [
     "group": "Operations",
     "title": "Website service desk",
     "description": "Track websites, manual uptime checks and actionable incident tickets.",
-    "audience": "Website owners & support teams",
+    "audience": "Website and digital operations teams",
     "steps": [
       "Record observation",
       "Classify incident",
@@ -461,7 +461,7 @@ export const products = [
     "group": "Marketing",
     "title": "Content calendar",
     "description": "Plan posts, maintain approvals and record manually verified publication.",
-    "audience": "Small businesses & agencies",
+    "audience": "Marketing and communications teams",
     "steps": [
       "Plan content",
       "Review and approve",
@@ -489,7 +489,7 @@ export const products = [
     "group": "Operations",
     "title": "Call desk",
     "description": "Capture call notes, assign callbacks and track missed-call resolution.",
-    "audience": "Service desks & reception teams",
+    "audience": "Teams that manage incoming calls",
     "steps": [
       "Record call",
       "Prioritize callback",

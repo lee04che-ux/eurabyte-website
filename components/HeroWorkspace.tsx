@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowUpRight, CheckCircle2, Inbox, LayoutGrid, ListFilter } from "lucide-react";
 
 const enquiries = [
-  { id:"ENQ-024", title:"Export catalogue request", customer:"Textile buyer", status:"New enquiry", date:"Today" },
+  { id:"ENQ-024", title:"Product enquiry", customer:"Example customer", status:"New enquiry", date:"Today" },
   { id:"ENQ-023", title:"Wholesale order enquiry", customer:"Distribution partner", status:"Reviewing", date:"Today" },
   { id:"ENQ-022", title:"Portal integration", customer:"Business customer", status:"Followed up", date:"Yesterday" },
 ];
