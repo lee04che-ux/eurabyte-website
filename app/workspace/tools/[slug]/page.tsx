@@ -16,5 +16,5 @@ export default async function Page({params}:{params:Promise<{slug:string}>}){
  const client=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>jar.getAll()}});
  const {data:{user},error}=await client.auth.getUser();
  if(error||!user||user.is_anonymous)redirect("/login?next="+encodeURIComponent("/workspace/tools/"+slug));
- return <><Header/><TrialWorkspace module={module}/><Footer/></>;
+ return <><Header/><TrialWorkspace key={slug} module={module}/><Footer/></>;
 }

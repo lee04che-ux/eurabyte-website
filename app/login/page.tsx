@@ -6,6 +6,6 @@ export const metadata={title:"Sign in",robots:{index:false,follow:false}};
 export default async function LoginPage({searchParams}:{searchParams:Promise<{next?:string|string[];error?:string|string[]}>}){
  const query=await searchParams;
  const target=safeReturnTo(typeof query.next==="string"?query.next:null);
- const product=target.startsWith("/workspace/tools/")?getProduct(target.slice("/workspace/tools/".length)):undefined;
+ const product=target.startsWith("/workspace/tools/")?getProduct(target.slice("/workspace/tools/".length)):target.startsWith("/checkout/")?getProduct(target.slice("/checkout/".length)):undefined;
  return <><Header/><LoginForm target={target} product={product?{slug:product.slug,name:product.name,title:product.title}:undefined} initialError={typeof query.error==="string"}/></>;
 }
