@@ -35,3 +35,4 @@ label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 7px; }
 }
 
 .heading,.display{letter-spacing:-.06em}.btn{border-radius:40px}.section>.container{max-width:1180px}@media(max-width:760px){main.section>.container{grid-template-columns:1fr!important;gap:24px!important}}
+:root{--eb-ink:#17213b;--eb-accent:#3953b9;--eb-paper:#f7f6f2;--eb-muted:#52616b;--eb-border:#d8d9d5}body{background:var(--eb-paper);color:var(--eb-ink)}.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:35px}@media(max-width:760px){.footer-grid{grid-template-columns:1fr 1fr;gap:24px}.footer-grid>div:first-child{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
