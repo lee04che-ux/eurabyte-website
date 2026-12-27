@@ -1,0 +1,7 @@
+import Link from "next/link";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import {ArrowUpRight} from "lucide-react";
+import s from "../home.module.css";
+const products=[["Customer management","Organise contacts, enquiries and follow-ups."],["Inventory management","Track stock and business inventory."],["Financial workflows","Manage outstanding balances and operational reporting."],["Business automation","Coordinate repetitive tasks and connected workflows."],["Reporting & analytics","Understand business performance and activity."]];
+export default function Products(){return <><Header/><main className={s.studio}><section className={s.hero}><div className={s.wrap}><div className={s.eyebrow}>EURABYTE / Product catalogue</div><h1>Tools for <em>better business.</em></h1><p>Explore our planned industry-independent applications. No account is needed to browse. Product trials are not yet released.</p></div></section><section className={s.section}><div className={s.wrap}><div className={s.rows}>{products.map(([name,description],i)=><article className={s.row} key={name}><small>0{i+1}</small><div><h3>{name}</h3><p>{description}</p><p>In development · Trial not available yet</p></div></article>)}</div><div style={{marginTop:32}}><Link className={s.primary} href="/dashboard#applications">Open customer workspace <ArrowUpRight size={18}/></Link></div></div></section></main><Footer/></>}
