@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(login);
       }
     }
-    else if(path!==target&&path!=="/auth/callback"&&path!=="/api/workspaces/"+label+"/records"){
+    else if(path!==target&&path!=="/auth/callback"&&path!=="/reset-password"&&path!=="/api/workspaces/"+label+"/records"){
       return new NextResponse("Workspace page not found",{status:404,headers:{"Cache-Control":"private, no-store"}});
     }
   }else if(!/^(?:\/$|\/(?:products|contact|dashboard|workspace|checkout|login|api\/subscriptions|api\/workspaces)(?:\/|$))/.test(path)){
