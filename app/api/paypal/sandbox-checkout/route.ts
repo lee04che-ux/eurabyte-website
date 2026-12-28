@@ -38,6 +38,27 @@ async function state(intent:Intent|null,jwt:string,token?:string){
   const query=new URLSearchParams({start_time:start.toISOString(),end_time:end.toISOString()});
   const transactions=await provider(access,"/v1/billing/subscriptions/"+intent.subscription_id+"/transactions?"+query.toString());
   const payment=verifiedSandboxTransaction(detail,intent,transactions.transactions);
+  if(!payment){
+   // Sandbox-only diagnostic: no provider IDs, credentials, names, amounts or response body.
+   const last=detail.billing_info?.last_payment,rows=Array.isArray(transactions.transactions)?transactions.transactions:[];
+   const lastAt=Date.parse(last?.time),nextAt=Date.parse(detail.billing_info?.next_billing_time),created=Date.parse(intent.created_at);
+   const now=Date.now();
+   console.info("PAYPAL_SANDBOX_RECONCILIATION_PENDING",JSON.stringify({
+    transactionListPresent:Array.isArray(transactions.transactions),
+    transactionCount:rows.length,
+    completedCount:rows.filter((t:{status?:string})=>t?.status==="COMPLETED").length,
+    lastAmountPresent:!!last?.amount,
+    lastCurrencyMatches:last?.amount?.currency_code===intent.currency,
+    lastValueMatches:Number(last?.amount?.value)===intent.amount_minor/100,
+    lastTimeValid:Number.isFinite(lastAt),
+    intentTimeValid:Number.isFinite(created),
+    periodTimeValid:Number.isFinite(nextAt),
+    lastWithinIntentWindow:lastAt>=created-300000&&lastAt<=now+300000,
+    periodWithinWindow:nextAt>now&&nextAt>lastAt&&nextAt<=lastAt+35*86400000,
+    completedGrossMatches:rows.filter((t:any)=>t?.status==="COMPLETED"&&t?.amount_with_breakdown?.gross_amount?.currency_code===intent.currency&&Number(t?.amount_with_breakdown?.gross_amount?.value)===intent.amount_minor/100).length,
+    completedTimeMatches:rows.filter((t:any)=>t?.status==="COMPLETED"&&Number.isFinite(Date.parse(t.time))&&Math.abs(Date.parse(t.time)-lastAt)<=300000).length
+   }));
+  }
   if(payment){
    const recorded=await writer(jwt,{action:"record_payment",id:intent.id,subscription:intent.subscription_id,...payment});
    verifiedPayment=recorded.verified===true&&recorded.intent?.state==="paid";
