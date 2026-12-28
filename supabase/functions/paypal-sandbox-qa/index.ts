@@ -15,9 +15,9 @@ Deno.serve(async req=>{
  const bytes=Buffer.concat(chunks),event=JSON.parse(bytes.toString("utf8"));
  if(typeof event?.id!=="string"||event.id.length>150||!kinds.has(event.event_type))return reply(400,{error:"Unsupported QA event"});
  const res=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(5000)});if(!res.ok)return reply(503,{error:"Certificate unavailable"});const pem=await res.text();if(pem.length>32768||!pem.includes("BEGIN CERTIFICATE"))return reply(503,{error:"Certificate invalid"});
- const verify=createVerify("SHA256");verify.update(id+"|"+t+"|WEBHOOK_ID|"+crc32(bytes));
- if(!verify.verify(pem,Buffer.from(sig,"base64")))return reply(401,{error:"Invalid signature"});
- console.log("PAYPAL_SANDBOX_QA_VERIFIED "+JSON.stringify({eventType:event.event_type,eventId:event.id,simulatorOnly:true,fulfillment:false}));
- return reply(200,{verified:true,simulatorOnly:true,fulfillment:false});
+ const valid=(hookId:string)=>{const verify=createVerify("SHA256");verify.update(id+"|"+t+"|"+hookId+"|"+crc32(bytes));return verify.verify(pem,Buffer.from(sig,"base64"))};
+ const simulatorOnly=valid("WEBHOOK_ID");if(!simulatorOnly&&!valid("0H946663CM823582W"))return reply(401,{error:"Invalid signature"});
+ console.log("PAYPAL_SANDBOX_QA_VERIFIED "+JSON.stringify({eventType:event.event_type,eventId:event.id,simulatorOnly,fulfillment:false}));
+ return reply(200,{verified:true,simulatorOnly,fulfillment:false});
  }catch{return reply(400,{error:"Could not verify test event"})}
 });
