@@ -4,6 +4,7 @@ import {AlertTriangle,ArrowRight,Download,Search,CheckCircle2,Clock3} from "luci
 import {workspaceDecisions,decisionNames,decisionCSV,type Decision} from "@/lib/workspace-decisions";
 import type {Module,Row} from "@/lib/workspace";
 import s from "./DecisionCenter.module.css";
+import BusinessSnapshot from "./BusinessSnapshot";
 
 export default function DecisionCenter({module:m,rows,onOpen,busy}:{module:Module;rows:Row[];onOpen:(r:Row)=>void;busy:boolean}){
  const items=useMemo(()=>workspaceDecisions(m,rows),[m,rows]);
@@ -14,6 +15,7 @@ export default function DecisionCenter({module:m,rows,onOpen,busy}:{module:Modul
  function save(){const url=URL.createObjectURL(new Blob(["\ufeff"+decisionCSV(shown)],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=m.slug+"-action-queue.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  return <section className={s.panel} aria-label="Decision center">
   <div className={s.head}><div><span className={s.eyebrow}>WORK TO DO</span><h2>{decisionNames[m.id]||"Action queue"}</h2><p>Prioritized from your recorded data, not external monitoring. Review before taking action.</p></div><button type="button" className={s.control} disabled={!shown.length} onClick={save}><Download size={16}/> Export actions</button></div>
+  <BusinessSnapshot module={m} rows={rows}/>
   <div className={s.stats}>
    <button type="button" aria-pressed={filter==="all"} onClick={()=>setFilter("all")}><span><Clock3 size={17}/> All actions</span><strong>{items.length}</strong></button>
    <button type="button" aria-pressed={filter==="critical"} onClick={()=>setFilter("critical")}><span><AlertTriangle size={17}/> Critical</span><strong className={s.red}>{critical}</strong></button>
