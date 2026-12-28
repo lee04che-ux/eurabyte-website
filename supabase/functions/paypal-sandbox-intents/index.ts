@@ -31,13 +31,13 @@ Deno.serve(async(req)=>{
   if(!Number.isFinite(paid)||!Number.isFinite(end)||paid>now+300000||paid<now-7*86400000||end<=now||end<=paid||end>paid+35*86400000)return json({error:"Invalid billing period"},400);
   const existing=await lookup();
   if(existing.error||!existing.data||existing.data.id!==p.id||existing.data.subscription_id!==p.subscription||existing.data.currency!==p.currency||existing.data.amount_minor!==p.amountMinor||!["awaiting_approval","paid"].includes(existing.data.state)||paid<Date.parse(existing.data.created_at)-300000)return json({error:"Intent mismatch"},409);
-  // The existing RPC has an explicit sandbox branch that never writes live workspaces.
+  // The atomic provision RPC is sandbox-only and never writes live or simulator workspaces.
   // The event ID identifies a provider GET reconciliation, not a webhook delivery.
-  const record=await db.rpc("paypal_apply_verified_event",{p_environment:"sandbox",p_event:"sandbox-reconcile:"+p.payment,p_type:"PAYMENT.SALE.COMPLETED",p_subscription:p.subscription,p_payment:p.payment,p_paid_at:p.paidAt,p_period_end:p.periodEnd,p_status:"active"});
-  if(record.error)return json({error:"Sandbox payment recording unavailable"},503);
+  const record=await db.rpc("paypal_provision_sandbox_workspace",{p_intent:p.id,p_user:user.id,p_subscription:p.subscription,p_payment:p.payment,p_paid_at:p.paidAt,p_period_end:p.periodEnd});
+  if(record.error||typeof record.data!=="string"||!/^sb-[a-f0-9]{32}$/.test(record.data))return json({error:"Sandbox payment recording unavailable"},503);
   const saved=await lookup();
   if(saved.error||saved.data?.state!=="paid"||saved.data?.id!==p.id)return json({error:"Payment not verified"},409);
-  return json({intent:saved.data,verified:true});
+  return json({intent:saved.data,verified:true,workspacePath:"/workspace/tenant/"+record.data});
  }
  if(p.action==="reserve"){
   const name=typeof p.businessName==="string"?p.businessName.trim():"";

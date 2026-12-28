@@ -6,7 +6,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(data:object,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 type Intent={id:string;business_name:string;currency:string;amount_minor:number;provider_plan_id:string;subscription_id:string|null;approval_url:string|null;state:string;created_at:string};
-type WriterResult={intent:Intent|null;created?:boolean;verified?:boolean};
+type WriterResult={intent:Intent|null;created?:boolean;verified?:boolean;workspacePath?:string};
 async function providerToken(){
  const client=process.env.PAYPAL_CLIENT_ID,secret=process.env.PAYPAL_CLIENT_SECRET;
  if(!client||!secret)throw Error("No sandbox credentials");
@@ -32,11 +32,15 @@ async function state(intent:Intent|null,jwt:string,token?:string){
  const detail=await provider(access,"/v1/billing/subscriptions/"+intent.subscription_id);
  if(!validSubscription(detail,intent))return reply({error:"Subscription mismatch. Contact support."},409);
  const approval=detail.status==="APPROVAL_PENDING"?verifiedApprovalUrl(intent.approval_url):null;
- let verifiedPayment=false;
+ let verifiedPayment=false;let workspacePath:string|null=null;let transactionStatus:string|null=null;
  if(detail.status==="ACTIVE"&&detail.billing_info?.last_payment){
   const end=new Date(),start=new Date(end.getTime()-7*86400000);
   const query=new URLSearchParams({start_time:start.toISOString(),end_time:end.toISOString()});
   const transactions=await provider(access,"/v1/billing/subscriptions/"+intent.subscription_id+"/transactions?"+query.toString());
+  const rows=Array.isArray(transactions.transactions)?transactions.transactions:[];
+  const known=new Set(["UNCLAIMED","PENDING","COMPLETED","DENIED","REFUNDED","PARTIALLY_REFUNDED","REVERSED"]);
+  const statuses=[...new Set(rows.map((t:{status?:string})=>t?.status).filter((s:unknown)=>typeof s==="string"&&known.has(s)))];
+  if(statuses.length===1)transactionStatus=statuses[0] as string;
   const payment=verifiedSandboxTransaction(detail,intent,transactions.transactions);
   if(!payment){
    // Sandbox-only diagnostic: no provider IDs, credentials, names, amounts or response body.
@@ -61,10 +65,11 @@ async function state(intent:Intent|null,jwt:string,token?:string){
   }
   if(payment){
    const recorded=await writer(jwt,{action:"record_payment",id:intent.id,subscription:intent.subscription_id,...payment});
-   verifiedPayment=recorded.verified===true&&recorded.intent?.state==="paid";
+   verifiedPayment=recorded.verified===true&&recorded.intent?.state==="paid"&&typeof recorded.workspacePath==="string"&&/^\/workspace\/tenant\/sb-[a-f0-9]{32}$/.test(recorded.workspacePath);
+   if(verifiedPayment)workspacePath=recorded.workspacePath!;
   }
  }
- return reply({state:detail.status,approvalUrl:approval,sandboxOnly:true,fulfillment:false,providerReportedPayment:!!detail.billing_info?.last_payment,verifiedPayment});
+ return reply({state:detail.status,approvalUrl:approval,sandboxOnly:true,fulfillment:false,providerReportedPayment:!!detail.billing_info?.last_payment,transactionStatus,verifiedPayment,workspacePath});
 }
 export async function POST(req:Request){
  if(!sandboxPilotEnabled())return reply({error:"Sandbox PayPal pilot unavailable."},404);
