@@ -1,0 +1,29 @@
+import {validate,type Module,type Row} from "./workspace";
+export type Measure={label:string;value:string;detail:string};
+export function workspacePerformance(m:Module,rows:Row[],today=new Date().toISOString().slice(0,10)):Measure[]{
+ const valid=rows.flatMap(r=>{try{return [{r,v:validate(m,r.data,r.status,rows,r.id).result}]}catch{return []}});
+ const filter=(...status:string[])=>valid.filter(x=>status.includes(x.r.status));
+ type Entry=typeof valid[number];
+ const num=(x:Entry,k:string)=>typeof x.v.metrics[k]==="number"?Number(x.v.metrics[k]):0;
+ const sum=(a:Entry[],k:string)=>a.reduce((s,x)=>s+num(x,k),0);
+ const count=(label:string,value:number,detail:string)=>({label,value:String(value),detail});
+ const money=(label:string,value:number,detail:string)=>({label,value:"₹"+new Intl.NumberFormat("en-IN",{maximumFractionDigits:2}).format(value),detail});
+ const ahead=(d:string)=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
+ const measures:Measure[]=[];
+ switch(m.id){
+ case "pay":{const open=filter("Open","Disputed"),overdue=open.filter(x=>ahead(x.r.data.due)<0),aging=overdue.filter(x=>ahead(x.r.data.due)<=-30);return [money("Outstanding balance",sum(open,"Balance ₹"),"Open and disputed only"),money("Overdue balance",sum(overdue,"Balance ₹"),"Past recorded due date"),money("30+ days overdue",sum(aging,"Balance ₹"),"Review older collections"),count("Disputed invoices",filter("Disputed").length,"Resolve before chasing payment")]}
+ case "order":{const active=filter("Draft","Review","Approved");return [money("Open order value",sum(active,"Order total ₹"),"Excludes cancelled and fulfilled"),count("Pricing exceptions",active.filter(x=>x.v.blocked).length,"Review before approval"),count("Delivery overdue",active.filter(x=>ahead(x.r.data.delivery)<0).length,"Unfulfilled open orders"),count("Fulfilled",filter("Fulfilled").length,"Recorded completions")]}
+ case "quote":{const sent=filter("Sent manually"),active=filter("Draft","Ready","Sent manually");return [count("Open quotations",active.length,"Excludes accepted and declined"),count("Customer decisions pending",sent.length,"Manually sent quotes"),count("Expiring within 7 days",active.filter(x=>ahead(x.r.data.valid)>=0&&ahead(x.r.data.valid)<=7).length,"Current open quotes"),count("Accepted",filter("Accepted").length,"Recorded acceptance")]}
+ case "stock":{const active=filter("Active");return [count("Active SKUs",active.length,"Active stock records"),count("Reorder candidates",active.filter(x=>num(x,"Suggested reorder")>0).length,"Available stock at or below threshold"),count("Zero availability",active.filter(x=>num(x,"Available")===0).length,"Immediate shortage review"),count("Reserved SKUs",active.filter(x=>num(x,"Reserved")>0).length,"Items with outstanding reservations")]}
+ case "lead":{const active=filter("New","Qualified","Meeting","Proposal");return [count("Open leads",active.length,"Recorded pipeline"),count("High-priority eligible",active.filter(x=>!x.v.blocked&&num(x,"Priority /100")>=75).length,"Score 75+ and consent"),count("Follow-ups overdue",active.filter(x=>!x.v.blocked&&ahead(x.r.data.next)<0).length,"Eligible contact only"),count("Won",filter("Won").length,"Recorded won opportunities")]}
+ case "project":{const active=filter("Not started","In progress","Blocked");return [count("Open tasks",active.length,"Not started, in progress, blocked"),count("Overdue tasks",active.filter(x=>ahead(x.r.data.due)<0).length,"Not completed"),count("Blocked tasks",filter("Blocked").length,"Resolve blockers first"),{label:"Remaining effort",value:sum(active,"Effort remaining").toFixed(1)+" h",detail:"Based on planned minus logged time"}]}
+ case "service":{const active=filter("Open","In progress");return [count("Open service jobs",active.length,"Active work orders"),count("Overdue jobs",active.filter(x=>ahead(x.r.data.due)<0).length,"Past target date"),count("High or urgent",active.filter(x=>["High","Urgent"].includes(x.r.data.priority)).length,"Priority dispatch review"),{label:"Estimated active effort",value:sum(active,"Estimated hours").toFixed(1)+" h",detail:"Open or in progress"}]}
+ case "billing":{const active=filter("Issued manually"),byCurrency:Record<string,number>={};for(const x of active){const c=x.r.data.currency;byCurrency[c]=(byCurrency[c]||0)+num(x,"Total")}return [count("Draft invoices",filter("Draft").length,"Prepare for issue"),count("Issued invoices",active.length,"Payment status not marked paid"),count("Overdue issued",active.filter(x=>ahead(x.r.data.due)<0).length,"Verify receipts"),...Object.entries(byCurrency).sort().slice(0,6).map(([c,value])=>({label:c+" issued invoice value",value:new Intl.NumberFormat("en",{style:"currency",currency:c}).format(value),detail:"Recorded invoice total, not verified balance"}))]}
+ case "procure":{const review=filter("Open","Review");return [count("Open sourcing requests",review.length,"Not awarded or closed"),count("Supplier offers",review.reduce((n,x)=>n+x.v.detail.length,0),"Quotes recorded"),money("Lowest offer totals",sum(review,"Lowest landed cost ₹"),"Combined lowest landed costs; not approved spend"),count("Awarded",filter("Awarded").length,"Recorded awards")]}
+ case "web":return [count("Open incidents",filter("Open","Investigating").length,"Recorded observations"),count("Critical unresolved",filter("Open","Investigating","Monitoring").filter(x=>x.v.metrics.Severity==="Critical").length,"Manual observation, not live monitoring"),count("Warnings",filter("Open","Investigating","Monitoring").filter(x=>x.v.metrics.Severity==="Warning").length,"Manual observations"),count("Resolved",filter("Resolved").length,"Recorded resolutions")];
+ default: {
+  // Show module-specific workflow stages rather than mixing amounts or currencies.
+  for(const st of m.statuses){const total=filter(st).length;measures.push(count(st,total,"Validated records in this stage"))}return measures;
+ }
+ }
+}
