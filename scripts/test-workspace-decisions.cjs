@@ -47,3 +47,6 @@ test("paid entitlement proof requires matching subscription, record, currency, a
  const sale={id:"sale",state:"completed",billing_agreement_id:sub.id,amount:{currency:"EUR",total:"7.49"},create_time:new Date().toISOString()};
  assert.equal(assertPayment(sub,intent,sale).paymentId,"sale");assert.throws(()=>assertPayment({...sub,status:"APPROVAL_PENDING"},intent,sale));assert.throws(()=>assertPayment(sub,intent,{...sale,amount:{currency:"EUR",total:"1.00"}}));assert.throws(()=>assertPayment({...sub,custom_id:"wrong"},intent,sale));
 });
+
+const {checkoutCreationDecision}=require("../lib/paypal-server.ts");
+test("checkout retries never create another provider subscription for an unresolved intent",()=>{assert.equal(checkoutCreationDecision(null),"create");assert.equal(checkoutCreationDecision({state:"creating"}),"block");assert.equal(checkoutCreationDecision({state:"creating",approval_url:"https://www.paypal.com/"}),"block");assert.equal(checkoutCreationDecision({state:"awaiting_approval",approval_url:"https://www.paypal.com/"}),"reuse");assert.equal(checkoutCreationDecision({state:"awaiting_approval"}),"block");assert.equal(checkoutCreationDecision({state:"paid"}),"block")});

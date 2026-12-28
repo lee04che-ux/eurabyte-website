@@ -28,3 +28,10 @@ export function assertPayment(subscription:any,intent:{id:string;provider_plan_i
  const saleTime=Date.parse(resource.create_time),end=Date.parse(subscription.billing_info?.next_billing_time);if(!Number.isFinite(saleTime)||saleTime>Date.now()+300000||!Number.isFinite(end)||end<=saleTime||end>saleTime+35*86400000)throw Error("Unexpected subscription period.");
  return {paidAt:new Date(saleTime).toISOString(),periodEnd:new Date(end).toISOString(),paymentId:resource.id}
 }
+
+// Never rely solely on provider idempotency: unresolved requests are not retried automatically.
+export function checkoutCreationDecision(intent:{state:string;approval_url?:string|null}|null|undefined):"create"|"reuse"|"block"{
+ if(!intent)return "create";
+ if(intent.state==="awaiting_approval"&&intent.approval_url)return "reuse";
+ return "block";
+}
