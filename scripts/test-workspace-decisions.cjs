@@ -25,3 +25,25 @@ test("zero-decimal and three-decimal currencies respect rounding",()=>{assert.eq
 test("custom fields and item columns persist without accepting remote logo URLs",()=>{const d={currency:"INR",discount:"0",tax:"0",customFields:'[{"label":"PO","value":"A-1"}]',extraColumns:'[{"label":"SKU","values":["S1"]}]'};assert.equal(calculateDocument(d,[["Item","1","10"]]).extras[0].values[0],"S1");assert.throws(()=>calculateDocument({...d,logo:"https://example.test/logo.png"},[["Item","1","10"]]));assert.throws(()=>calculateDocument({...d,extraColumns:'[{"label":"SKU","values":[]}]'},[["Item","1","10"]]))});
 const {workbook}=require("../lib/xlsx-export.ts");
 test("native Excel output has ZIP signature and stores formula-like input as text",()=>{const bytes=workbook([{name:"Records",rows:[["=1+1","<tag>"]]}]);assert.deepEqual(Array.from(bytes.slice(0,4)),[80,75,3,4]);const s=Buffer.from(bytes).toString();assert.match(s,/t="inlineStr"/);assert.match(s,/=1\+1/);assert.match(s,/&lt;tag&gt;/);assert.doesNotMatch(s,/<f>/)});
+const {paypalConfig,approvalUrl,payableCurrency,minorAmount,assertPlan,assertPayment}=require("../lib/paypal-server.ts");
+test("payment environments fail closed and approval URLs cannot cross environments",()=>{
+ const env={PAYPAL_MODE:"live",PAYPAL_CLIENT_ID:"test",PAYPAL_CLIENT_SECRET:"test",VERCEL_ENV:"preview"};
+ assert.throws(()=>paypalConfig(env));assert.throws(()=>paypalConfig({...env,PAYPAL_MODE:"sandbox",VERCEL_ENV:"production"}));
+ assert.equal(paypalConfig({...env,VERCEL_ENV:"production"}).mode,"live");
+ assert.throws(()=>approvalUrl("https://www.sandbox.paypal.com/approve","live"));
+ assert.throws(()=>approvalUrl("https://www.paypal.com.evil.test/approve","live"));
+ assert.equal(approvalUrl("https://www.paypal.com/approve","live"),"https://www.paypal.com/approve");
+ assert.equal(payableCurrency("IN","USD"),false);assert.equal(payableCurrency("DE","EUR"),true);assert.equal(payableCurrency("US","INR"),false);
+ assert.equal(minorAmount("7.49","EUR"),749);assert.throws(()=>minorAmount("7.491","EUR"));
+});
+test("provider plan must exactly match the approved price and recurring billing terms",()=>{
+ const expected={provider_plan_id:"P-TEST",currency:"EUR",amount_minor:749};
+ const plan={id:"P-TEST",status:"ACTIVE",billing_cycles:[{tenure_type:"REGULAR",frequency:{interval_unit:"MONTH",interval_count:1},total_cycles:0,pricing_scheme:{fixed_price:{currency_code:"EUR",value:"7.49"}}}]};
+ assert.doesNotThrow(()=>assertPlan(plan,expected));assert.throws(()=>assertPlan(plan,{...expected,amount_minor:750}));assert.throws(()=>assertPlan({...plan,taxes:{percentage:"10"}},expected));assert.throws(()=>assertPlan({...plan,payment_preferences:{setup_fee:{value:"1.00"}}},expected));
+});
+test("paid entitlement proof requires matching subscription, record, currency, amount and period",()=>{
+ const intent={id:"intent",provider_plan_id:"P-TEST",currency:"EUR",amount_minor:749,subscription_id:"I-TEST123"};
+ const sub={id:intent.subscription_id,custom_id:intent.id,plan_id:intent.provider_plan_id,status:"ACTIVE",billing_info:{next_billing_time:new Date(Date.now()+30*86400000).toISOString()}};
+ const sale={id:"sale",state:"completed",billing_agreement_id:sub.id,amount:{currency:"EUR",total:"7.49"},create_time:new Date().toISOString()};
+ assert.equal(assertPayment(sub,intent,sale).paymentId,"sale");assert.throws(()=>assertPayment({...sub,status:"APPROVAL_PENDING"},intent,sale));assert.throws(()=>assertPayment(sub,intent,{...sale,amount:{currency:"EUR",total:"1.00"}}));assert.throws(()=>assertPayment({...sub,custom_id:"wrong"},intent,sale));
+});
