@@ -1,3 +1,4 @@
+import {formatMinorAmount} from "./money-format.mjs";
 export const DEMO_PLAN={key:"starter_monthly",name:"Starter",currency:"EUR",amountMinor:4900,display:"€49",interval:"month"} as const;
 export const TENANT_SUFFIX="apps.eurabyte.com";
 export const MAX_WORKSPACE_RECORDS=500;
@@ -9,12 +10,12 @@ export const tenantHostname=(w:Pick<Workspace,"subdomain">)=>w.subdomain+"."+TEN
 export function workspaceActive(w:Workspace){return w.status==="active"&&Date.parse(w.period_end)>Date.now()&&((w.environment==="sandbox"&&w.payment_state==="simulated_paid"&&w.payment_provider==="simulator")||((w.environment==="live"||w.environment==="paypal_sandbox")&&w.payment_state==="paid"&&w.payment_provider==="paypal"))}
 export function displayStatus(w:Workspace){return workspaceActive(w)?"Active":w.status==="active"?"Expired":w.status==="past_due"?"Past due":w.status[0].toUpperCase()+w.status.slice(1)}
 export function formatDate(d:string){return new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(d))}
-export function formatAmount(amount:number,currency:string){return new Intl.NumberFormat("en-IE",{style:"currency",currency}).format(amount/100)}
+export function formatAmount(amount:number,currency:string){return formatMinorAmount(amount,currency)}
 export function validSubdomain(value:string){return /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(value)}
 
 // Vercel forwards the requested hostname. Both values are checked against the owned suffix.
 export function tenantLabel(headers:{get(name:string):string|null},fallback?:string){
- for(const candidate of [headers.get("host"),headers.get("x-forwarded-host"),fallback]){
+ for(const candidate of [headers.get("host"),fallback]){
   const host=(candidate??"").trim().toLowerCase().replace(/:\d+$/,"").replace(/\.$/,"");
   const suffix="."+TENANT_SUFFIX;
   if(host.endsWith(suffix)){const label=host.slice(0,-suffix.length);if(validSubdomain(label))return label;}

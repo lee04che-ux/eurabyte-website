@@ -12,7 +12,7 @@ export const products = [
       "Approve and export"
     ],
     "capabilities": [
-      "Paste rows without a header or upload CSV. Compare submitted and expected unit prices, correct issues before approval, and print the order."
+      "Add, edit and remove line items using the order table. Compare submitted and expected unit prices, correct issues before approval, and print the order."
     ],
     "integration": "ERP, PDF/OCR and incoming email require connectors.",
     "metrics": [

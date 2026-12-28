@@ -1,6 +1,7 @@
-import {example,validate,type Module,type Row,type Fields} from "./workspace";
+import {example,validate,type Module,type Row,type Fields} from "./workspace.ts";
 export const quickFields:Record<string,string[]>={order:["lines"],quote:["discount","tax"],pay:["invoice"],procure:["qty"],lead:["fit","urgency","permission"],follow:["delay","permission"],review:["completed","permission"],retain:["cutoff","permission"],connect:["permission"],chat:["kind","subject"],book:["start","duration"],stock:["reserved","threshold"],insight:["sales","cost"],team:["start","end"],web:["code","ms"],social:["channel","time"],voice:["urgency"],billing:["lines","discount","tax"],expense:["amount","claim"],project:["completion","planned","logged"],asset:["condition","warranty"],service:["priority","estimate","actual"],time:["start","end","break","rate"]};
 export const lineSchemas:Record<string,{key:string;columns:string[];types:string[]}>={order:{key:"lines",columns:["Item reference","Quantity","Unit price","Expected price"],types:["text","number","number","number"]},quote:{key:"lines",columns:["Item","Quantity","Unit price"],types:["text","number","number"]},pay:{key:"payments",columns:["Receipt date","Amount","Reference"],types:["date","number","text"]},procure:{key:"offers",columns:["Supplier","Unit price","Freight","Delivery days"],types:["text","number","number","number"]},billing:{key:"lines",columns:["Description","Quantity","Unit price"],types:["text","number","number"]},stock:{key:"moves",columns:["Movement date","Quantity (+/−)","Reference"],types:["date","number","text"]}};
+export function lineSchemaFor(moduleId:string,key:string){if((moduleId==="billing"||moduleId==="quote")&&key==="additionalTaxes")return {key,columns:["Tax label","Rate (%)"],types:["text","number"]};const schema=lineSchemas[moduleId];return schema?.key===key?schema:undefined}
 export const detailColumns:Record<string,string[]>={order:["Item","Quantity","Unit price","Expected price","Amount"],quote:["Item","Quantity","Unit price","Amount"],pay:["Date","Amount","Reference"],procure:["Supplier","Unit price","Freight","Days","Landed cost"],stock:["Date","Quantity","Reference"],billing:["Description","Quantity","Unit price","Amount"]};
 export function serializeLines(lines:string[][]){return lines.map(r=>r.map(v=>/[",\r\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v).join(",")).join("\n")}
 export function sampleRows(m:Module):Row[]{
@@ -38,19 +39,21 @@ export function sampleRows(m:Module):Row[]{
 export function workspaceKpi(m:Module,rows:Row[]){
  const rs=rows.map(r=>{try{return validate(m,r.data,r.status,rows,r.id).result}catch{return null}}).filter(r=>r!==null);
  const sum=(key:string)=>rs.reduce((n,r)=>n+(typeof r.metrics[key]==="number"?Number(r.metrics[key]):0),0);
+ const currencies=[...new Set(rs.map(r=>r!.metrics.Currency).filter(x=>typeof x==="string"))];
+ const monetary=(key:string,label:string)=>currencies.length===1?{label:label+" "+currencies[0],value:sum(key+" "+currencies[0]),note:"All recorded amounts in "+currencies[0]}:{label:"Records",value:rows.length,note:"Amounts in different currencies are not combined"};
  const count=(predicate:(r:NonNullable<typeof rs[number]>)=>boolean)=>rs.filter(predicate).length;
  switch(m.id){
- case "order":return {label:"Order value ₹",value:sum("Order total ₹"),note:"All recorded orders"};
- case "quote":return {label:"Quotation value ₹",value:sum("Total ₹"),note:"All recorded quotations"};
- case "pay":return {label:"Outstanding ₹",value:sum("Balance ₹"),note:"Recorded balances"};
- case "procure":return {label:"Lowest costs ₹",value:sum("Lowest landed cost ₹"),note:"Sum of lowest offers per request"};
+ case "order":return monetary("Order total","Order value");
+ case "quote":return monetary("Total","Quotation value");
+ case "pay":return monetary("Balance","Outstanding");
+ case "procure":return monetary("Lowest landed cost","Lowest costs");
  case "lead":return {label:"High-priority leads",value:count(r=>Number(r.metrics["Priority /100"])>=75),note:"Priority score ≥ 75"};
  case "follow":return {label:"Due today or earlier",value:count(r=>r.metrics["Due now"]==="Yes"),note:"Eligible follow-ups"};
  case "review":case "retain":case "connect":return {label:"Eligible contacts",value:count(r=>!r.blocked),note:"Permission and workflow checks"};
  case "chat":return {label:"Approved FAQs",value:rows.filter(r=>r.status==="Approved"&&r.data.kind==="FAQ").length,note:"Available knowledge entries"};
  case "book":case "team":return {label:"Recorded minutes",value:sum("Minutes"),note:"All recorded time slots"};
  case "stock":return {label:"Available units",value:sum("Available"),note:"Across recorded items"};
- case "insight":return {label:"Sales ₹",value:sum("Sales ₹"),note:"Sum of entered reporting periods"};
+ case "insight":return monetary("Sales","Sales");
  case "web":return {label:"Critical observations",value:count(r=>r.metrics.Severity==="Critical"),note:"Observed HTTP status"};
  case "social":return {label:"Approved posts",value:rows.filter(r=>r.status==="Approved").length,note:"Ready for manual publishing"};
  case "voice":return {label:"Urgent callbacks",value:rows.filter(r=>r.data.urgency==="Urgent"&&!["Closed","Resolved"].includes(r.status)).length,note:"Unresolved urgent calls"};

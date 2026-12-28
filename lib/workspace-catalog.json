@@ -15,6 +15,43 @@
         "required": true
       },
       {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "options": [
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
+          "EUR",
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
+        ],
+        "required": true
+      },
+      {
         "key": "customer",
         "label": "Buyer / company",
         "kind": "text",
@@ -40,7 +77,7 @@
       },
       {
         "key": "lines",
-        "label": "Order lines CSV: SKU,quantity,unit_price,expected_price",
+        "label": "Line items",
         "kind": "textarea",
         "example": "ITEM-101,100,125,125\nITEM-205,25,240,240",
         "options": [],
@@ -63,7 +100,7 @@
       "Cancelled"
     ],
     "summary": "ref",
-    "guide": "Paste rows without a header or upload CSV. Compare submitted and expected unit prices, correct issues before approval, and print the order.",
+    "guide": "Add line items. Compare submitted and expected unit prices, correct issues before approval, and print the order.",
     "external": "ERP, PDF/OCR and incoming email require connectors.",
     "slug": "orderflow"
   },
@@ -83,12 +120,89 @@
         "required": true
       },
       {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "options": [
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
+          "EUR",
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
+        ],
+        "required": true
+      },
+      {
+        "key": "seller",
+        "label": "Your business name (optional)",
+        "kind": "text",
+        "example": "Example Business",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "logo",
+        "label": "Business logo (optional)",
+        "kind": "logo",
+        "example": "",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "sellerAddress",
+        "label": "Your business address (optional)",
+        "kind": "textarea",
+        "example": "Example Business Address",
+        "options": [],
+        "required": false
+      },
+      {
+        "key": "taxId",
+        "label": "Tax registration reference (optional)",
+        "kind": "text",
+        "example": "",
+        "options": [],
+        "required": false
+      },
+      {
         "key": "customer",
         "label": "Customer",
         "kind": "text",
         "example": "Example Business",
         "options": [],
         "required": true
+      },
+      {
+        "key": "customerAddress",
+        "label": "Customer address (optional)",
+        "kind": "textarea",
+        "example": "Example Client Address",
+        "options": [],
+        "required": false
       },
       {
         "key": "date",
@@ -108,7 +222,7 @@
       },
       {
         "key": "lines",
-        "label": "Quote lines CSV: item,quantity,unit_price",
+        "label": "Line items",
         "kind": "textarea",
         "example": "Item A,100,125.50\nSample pack,5,300",
         "options": [],
@@ -123,12 +237,28 @@
         "required": true
       },
       {
+        "key": "taxName",
+        "label": "Primary tax label (optional)",
+        "kind": "text",
+        "example": "GST / VAT",
+        "options": [],
+        "required": false
+      },
+      {
         "key": "tax",
         "label": "Tax %",
         "kind": "number",
         "example": 18,
         "options": [],
         "required": true
+      },
+      {
+        "key": "additionalTaxes",
+        "label": "Additional taxes (optional)",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
       },
       {
         "key": "notes",
@@ -147,7 +277,7 @@
       "Declined"
     ],
     "summary": "ref",
-    "guide": "Add multiple lines, review calculated totals and print as PDF using the browser. Tax rates are user-supplied; not tax advice.",
+    "guide": "Add quote items, choose your currency and enter applicable tax rates. Each tax is calculated on the discounted subtotal; review local requirements before issuing.",
     "external": "Email delivery, electronic acceptance and statutory invoicing require separate configuration.",
     "slug": "quoteflow"
   },
@@ -167,6 +297,43 @@
         "required": true
       },
       {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "options": [
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
+          "EUR",
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
+        ],
+        "required": true
+      },
+      {
         "key": "customer",
         "label": "Customer",
         "kind": "text",
@@ -176,7 +343,7 @@
       },
       {
         "key": "invoice",
-        "label": "Invoice amount ₹",
+        "label": "Invoice amount",
         "kind": "number",
         "example": 25000,
         "options": [],
@@ -192,7 +359,7 @@
       },
       {
         "key": "payments",
-        "label": "Payments CSV: date,amount,reference (one per row)",
+        "label": "Receipts",
         "kind": "textarea",
         "example": "2026-12-20,10000,NEFT-01",
         "options": [],
@@ -234,6 +401,43 @@
         "required": true
       },
       {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "options": [
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
+          "EUR",
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
+        ],
+        "required": true
+      },
+      {
         "key": "item",
         "label": "Required item",
         "kind": "text",
@@ -251,7 +455,7 @@
       },
       {
         "key": "offers",
-        "label": "Offers CSV: supplier,unit_price,freight,delivery_days",
+        "label": "Supplier offers",
         "kind": "textarea",
         "example": "Supplier A,120,2000,5\nSupplier B,118,4000,3\nSupplier C,125,1000,2",
         "options": [],
@@ -864,7 +1068,7 @@
       },
       {
         "key": "moves",
-        "label": "Movements CSV: date,quantity (+in / -out),reference",
+        "label": "Stock movements",
         "kind": "textarea",
         "example": "2026-12-20,-20,Dispatch-01",
         "options": [],
@@ -929,6 +1133,43 @@
         "required": true
       },
       {
+        "key": "currency",
+        "label": "Currency",
+        "kind": "select",
+        "example": "INR",
+        "options": [
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
+          "EUR",
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
+        ],
+        "required": true
+      },
+      {
         "key": "date",
         "label": "Report date",
         "kind": "date",
@@ -938,7 +1179,7 @@
       },
       {
         "key": "sales",
-        "label": "Sales ₹",
+        "label": "Sales",
         "kind": "number",
         "example": 125000,
         "options": [],
@@ -946,7 +1187,7 @@
       },
       {
         "key": "cost",
-        "label": "Costs ₹",
+        "label": "Costs",
         "kind": "number",
         "example": 83000,
         "options": [],
@@ -962,7 +1203,7 @@
       },
       {
         "key": "prior",
-        "label": "Comparable prior sales ₹",
+        "label": "Comparable prior sales",
         "kind": "number",
         "example": 100000,
         "options": [],
@@ -1318,6 +1559,14 @@
         "options": []
       },
       {
+        "key": "logo",
+        "label": "Business logo (optional)",
+        "kind": "logo",
+        "example": "",
+        "options": [],
+        "required": false
+      },
+      {
         "key": "sellerAddress",
         "label": "Your billing address",
         "kind": "textarea",
@@ -1372,14 +1621,39 @@
         "example": "INR",
         "required": true,
         "options": [
-          "INR",
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
           "EUR",
-          "USD"
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
         ]
       },
       {
         "key": "lines",
-        "label": "Invoice lines CSV: description,quantity,unit_price",
+        "label": "Line items",
         "kind": "textarea",
         "example": "Consulting,2,5000\nSetup,1,2000",
         "required": true,
@@ -1394,12 +1668,28 @@
         "options": []
       },
       {
+        "key": "taxName",
+        "label": "Primary tax label (optional)",
+        "kind": "text",
+        "example": "GST / VAT",
+        "options": [],
+        "required": false
+      },
+      {
         "key": "tax",
         "label": "Tax % (user-entered)",
         "kind": "number",
         "example": 18,
         "required": true,
         "options": []
+      },
+      {
+        "key": "additionalTaxes",
+        "label": "Additional taxes (optional)",
+        "kind": "textarea",
+        "example": "",
+        "options": [],
+        "required": false
       },
       {
         "key": "notes",
@@ -1417,7 +1707,7 @@
       "Void"
     ],
     "summary": "ref",
-    "guide": "Enter the supplier and customer details, then add item rows without a header. Calculate totals and print a draft billing document. Enter the correct tax rate yourself.",
+    "guide": "Add invoice items, choose your currency and enter the applicable tax rates. Each tax is calculated on the discounted subtotal; compound taxes are not calculated automatically.",
     "external": "General invoice drafting only. Statutory e-invoicing, tax filing, payment collection and country-specific compliance are not integrated."
   },
   {
@@ -1474,9 +1764,34 @@
         "example": "INR",
         "required": true,
         "options": [
-          "INR",
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
           "EUR",
-          "USD"
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
         ]
       },
       {
@@ -1693,9 +2008,34 @@
         "example": "INR",
         "required": true,
         "options": [
-          "INR",
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
           "EUR",
-          "USD"
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
         ]
       },
       {
@@ -1940,9 +2280,34 @@
         "example": "INR",
         "required": true,
         "options": [
-          "INR",
+          "AED",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CZK",
+          "DKK",
           "EUR",
-          "USD"
+          "GBP",
+          "HKD",
+          "IDR",
+          "ILS",
+          "INR",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "SAR",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
         ]
       },
       {

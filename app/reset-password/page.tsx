@@ -1,5 +1,5 @@
 import {cookies,headers} from "next/headers";
-import {redirect,notFound} from "next/navigation";
+import {redirect} from "next/navigation";
 import {customerSession} from "@/lib/subscription-server";
 import {tenantLabel,workspacePath} from "@/lib/subscriptions";
 import ResetForm from "./ResetForm";
@@ -12,10 +12,10 @@ export default async function ResetPassword({searchParams}:{searchParams:Promise
  const query=await searchParams;
  const targetPath=safeReturnTo(typeof query.next==="string"?query.next:null);
  const label=tenantLabel(await headers())??tenantFromPath(targetPath);
- if(!label)notFound();
- const target=workspacePath({subdomain:label});
+ const target=label?workspacePath({subdomain:label}):targetPath;
  const {user}=await customerSession();
  const marker=(await cookies()).get("eb_reset_ready")?.value;
  if(!user||marker!==user.id)redirect("/login?next="+encodeURIComponent(target)+"&error=recovery");
  return <ResetForm target={target} expectedUser={user.id}/>;
 }
+

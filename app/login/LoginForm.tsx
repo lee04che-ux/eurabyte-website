@@ -49,7 +49,7 @@ export default function LoginForm({target,product,business,initialError,tenant=f
  }
  function changeMode(next:"signin"|"reset"){setError("");setPassword("");setVisible(false);setMode(next);}
  const title=mode==="reset"?"Reset your password":mode==="sent"?"Check your email":tenant?"Welcome back.":product?(target.startsWith("/checkout/")?"Subscribe to ":"Try ")+product.name:"Sign in to your workspace";
- const desc=mode==="reset"?"Enter the email address you use for this workspace.":mode==="sent"?"If an eligible account exists, a password reset link has been requested. Open it in this same browser.":tenant?business?"Sign in to your "+business+" workspace.":"Sign in to access your subscribed application.":product?(target.startsWith("/checkout/")?"Sign in to set up your subscription and private workspace.":"Sign in to open the interactive sample workspace."):"Use your Google account to access your EURABYTE applications.";
+ const desc=mode==="reset"?"Enter the email address you use for this workspace.":mode==="sent"?"If an eligible account exists, a password reset link has been requested. Open it in this same browser.":tenant?business?"Sign in to your "+business+" workspace.":"Sign in to access your subscribed application.":product?(target.startsWith("/checkout/")?"Sign in to set up your subscription and private workspace.":"Sign in to open the interactive sample workspace."):"Use your Google account or email and password to access your EURABYTE applications.";
  return <main className={s.shell+(tenant?" "+s.tenantShell:"")}>
   <div className={s.inner}>
    {!tenant&&<Link href={product?"/products/"+product.slug:"/products"} className={s.back}><ArrowLeft size={17}/> {product?"Back to "+product.name:"Back to products"}</Link>}
@@ -60,14 +60,14 @@ export default function LoginForm({target,product,business,initialError,tenant=f
     {!tenant&&product&&<div className={s.context}><ProductArt slug={product.slug} className={s.cover} priority/><div><strong>{product.name}</strong><span>{product.title}</span><small>{target.startsWith("/checkout/")?"Subscription checkout":"Interactive sample"}</small></div></div>}
     {mode==="signin"&&<>
      <button className={s.google} disabled={!!busy} aria-busy={busy==="google"} type="button" onClick={google}><svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.6l-6.6-5c-1.8 1.2-4.2 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.2H5.8a20 20 0 0 0 0 18.2Z"/><path fill="#EA4335" d="M24 11.7c3 0 5.6 1 7.7 3l5.8-5.8A19.3 19.3 0 0 0 24 4 20 20 0 0 0 5.8 14.9l6.8 5.2A12 12 0 0 1 24 11.7Z"/></svg><span>{busy==="google"?"Connecting to Google…":"Continue with Google"}</span>{busy==="google"?<LoaderCircle className={s.spin} size={18}/>:<ArrowRight size={18}/>}</button>
-     {tenant&&<>
+     <>
       <div className={s.or}><span>or sign in with email</span></div>
       <form className={s.form} onSubmit={emailLogin}>
        <div className={s.field}><label htmlFor="login-email">Email address</label><input id="login-email" name="email" type="email" autoComplete="username" placeholder="you@company.com" required disabled={!!busy} value={email} onChange={e=>setEmail(e.target.value)}/></div>
        <div className={s.field}><div className={s.fieldHeading}><label htmlFor="login-password">Password</label><button type="button" className={s.textButton} disabled={!!busy} onClick={()=>changeMode("reset")}>Forgot password?</button></div><div className={s.passwordField}><input id="login-password" name="password" type={visible?"text":"password"} autoComplete="current-password" placeholder="Enter your password" required disabled={!!busy} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" className={s.visibility} aria-label={visible?"Hide password":"Show password"} aria-pressed={visible} disabled={!!busy} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></div>
        <button className={s.primary} disabled={!!busy} aria-busy={busy==="email"} type="submit"><span>{busy==="email"?"Signing in…":"Sign in"}</span>{busy==="email"?<LoaderCircle className={s.spin} size={17}/>:<ArrowRight size={17}/>}</button>
       </form>
-     </>}
+     </>
     </>}
     {mode==="reset"&&<form className={s.form} onSubmit={requestReset}>
      <div className={s.field}><label htmlFor="reset-email">Email address</label><input id="reset-email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required disabled={!!busy} value={email} onChange={e=>setEmail(e.target.value)}/></div>
@@ -83,3 +83,4 @@ export default function LoginForm({target,product,business,initialError,tenant=f
   </div>
  </main>
 }
+

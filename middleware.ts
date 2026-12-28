@@ -1,5 +1,5 @@
 import {tenantLabel} from "./lib/subscriptions";
-import {centralAuthOrigin,tenantPath} from "./lib/auth-origin.mjs";
+import {centralAuthOrigin,canonicalWorkspaceRedirect} from "./lib/auth-origin.mjs";
 import {safeReturnTo} from "./lib/return-to";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
@@ -11,17 +11,13 @@ export async function middleware(request: NextRequest) {
   // A tenant address is a bookmark, not a separate authentication origin.
   // Only redirect navigations; never forward a POST, session token, or OAuth code.
   if(central&&(request.method==="GET"||request.method==="HEAD")){
-    const workspace=tenantPath(label);
+    const tenantRedirect=canonicalWorkspaceRedirect(path,label);
     const host=(request.headers.get("host")||request.nextUrl.hostname).toLowerCase();
-    if(workspace&&(path==="/"||path===workspace||path==="/login")){
-      const url=new URL(path==="/login"?"/login":workspace,central);
-      if(path==="/login")url.searchParams.set("next",workspace);
-      const response=NextResponse.redirect(url);response.headers.set("Cache-Control","private, no-store");return response;
-    }
-    if(path==="/login"&&host!==new URL(central).hostname){
-      const url=new URL("/login",central);
-      url.searchParams.set("next",safeReturnTo(request.nextUrl.searchParams.get("next")));
-      if(request.nextUrl.searchParams.has("error"))url.searchParams.set("error","oauth");
+    if(tenantRedirect){const response=NextResponse.redirect(tenantRedirect);response.headers.set("Cache-Control","private, no-store");return response;}
+    if(!label&&/^(?:\/login|\/dashboard(?:\/|$)|\/workspace(?:\/|$)|\/checkout(?:\/|$)|\/reset-password$)/.test(path)&&host!==new URL(central).hostname){
+      const url=new URL(path,central);
+      if(path==="/login"||path==="/reset-password")url.searchParams.set("next",safeReturnTo(request.nextUrl.searchParams.get("next")));
+      if(path==="/login"&&request.nextUrl.searchParams.has("error"))url.searchParams.set("error","oauth");
       const response=NextResponse.redirect(url);response.headers.set("Cache-Control","private, no-store");return response;
     }
   }
@@ -58,3 +54,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 export const config={matcher:["/((?!_next/static|_next/image|favicon.ico|favicon.svg|eurabyte-icon.svg|images/|brand-mark|logo\\.svg).*)"]};
+
