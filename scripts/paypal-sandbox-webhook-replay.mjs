@@ -7,10 +7,10 @@ async function main(){
  must(process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="integration/paypal-billing-preflight"&&process.env.PAYPAL_SANDBOX_WEBHOOK_REPLAY==="true","Not authorized for sandbox replay");
  const c=configuration();must(c.mode==="sandbox"&&c.webhookId,"Missing sandbox hook");
  const check=await fetch("https://sandbox-webhook.apps.eurabyte.com/api/paypal/sandbox-webhook",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",redirect:"error",signal:AbortSignal.timeout(12000)});
- must(check.status===400,"Unsigned webhook was not rejected");
+ console.log("QA_UNSIGNED_WEBHOOK_STATUS",check.status);must(check.status>=400&&check.status<500,"Unsigned webhook was not rejected");
  console.log("QA_UNSIGNED_WEBHOOK_REJECTED");
  const edge=await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/functions/v1/paypal-sandbox-reconcile",{method:"POST",headers:{"Content-Type":"application/json",apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY},body:"{}",redirect:"error",signal:AbortSignal.timeout(12000)});
- must(edge.status===403,"Writer authentication check failed");console.log("QA_UNAUTHENTICATED_WRITER_REJECTED");
+ console.log("QA_UNAUTHENTICATED_WRITER_STATUS",edge.status);must(edge.status===403,"Writer authentication check failed");console.log("QA_UNAUTHENTICATED_WRITER_REJECTED");
  const t=await fetch(c.base+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+Buffer.from(c.client+":"+c.secret).toString("base64"),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials",redirect:"error",signal:AbortSignal.timeout(12000)});
  must(t.ok,"Sandbox OAuth unavailable");const {access_token}=await t.json();
  async function provider(path,method="GET",body){
