@@ -1,12 +1,12 @@
 import {NextResponse} from "next/server";
 import {customerSession} from "@/lib/subscription-server";
 import {SANDBOX_ORIGIN} from "@/lib/auth-origin.mjs";
-import {PAYPAL_SANDBOX_BASE,sandboxPilotEnabled,verifiedApprovalUrl,validPilotPlan,validSubscription,mayCreateProviderSubscription} from "@/lib/paypal-sandbox-checkout.mjs";
+import {PAYPAL_SANDBOX_BASE,sandboxPilotEnabled,verifiedApprovalUrl,validPilotPlan,validSubscription,mayCreateProviderSubscription,verifiedSandboxTransaction} from "@/lib/paypal-sandbox-checkout.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(data:object,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-type Intent={id:string;business_name:string;currency:string;amount_minor:number;provider_plan_id:string;subscription_id:string|null;approval_url:string|null;state:string};
-type WriterResult={intent:Intent|null;created?:boolean};
+type Intent={id:string;business_name:string;currency:string;amount_minor:number;provider_plan_id:string;subscription_id:string|null;approval_url:string|null;state:string;created_at:string};
+type WriterResult={intent:Intent|null;created?:boolean;verified?:boolean};
 async function providerToken(){
  const client=process.env.PAYPAL_CLIENT_ID,secret=process.env.PAYPAL_CLIENT_SECRET;
  if(!client||!secret)throw Error("No sandbox credentials");
@@ -24,14 +24,26 @@ async function writer(jwt:string,payload:object):Promise<WriterResult>{
  const r=await fetch(url+"/functions/v1/paypal-sandbox-intents",{method:"POST",headers:{"Content-Type":"application/json",apikey:api,Authorization:"Bearer "+jwt,"x-eurabyte-sandbox-writer":secret},body:JSON.stringify({...payload,product:"orderflow"}),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error("Sandbox intent service unavailable");return r.json();
 }
-async function state(intent:Intent|null,token?:string){
+async function state(intent:Intent|null,jwt:string,token?:string){
  if(!intent)return reply({state:"not_started",sandboxOnly:true,fulfillment:false});
  if(intent.state==="creating"||!intent.subscription_id)return reply({state:"reconciliation_required",sandboxOnly:true,fulfillment:false},409);
  if(!/^I-[A-Z0-9]+$/.test(intent.subscription_id))return reply({error:"Invalid subscription reference"},503);
- const detail=await provider(token??await providerToken(),"/v1/billing/subscriptions/"+intent.subscription_id);
+ const access=token??await providerToken();
+ const detail=await provider(access,"/v1/billing/subscriptions/"+intent.subscription_id);
  if(!validSubscription(detail,intent))return reply({error:"Subscription mismatch. Contact support."},409);
  const approval=detail.status==="APPROVAL_PENDING"?verifiedApprovalUrl(intent.approval_url):null;
- return reply({state:detail.status,approvalUrl:approval,sandboxOnly:true,fulfillment:false,providerReportedPayment:!!detail.billing_info?.last_payment});
+ let verifiedPayment=false;
+ if(detail.status==="ACTIVE"&&detail.billing_info?.last_payment){
+  const end=new Date(),start=new Date(end.getTime()-7*86400000);
+  const query=new URLSearchParams({start_time:start.toISOString(),end_time:end.toISOString()});
+  const transactions=await provider(access,"/v1/billing/subscriptions/"+intent.subscription_id+"/transactions?"+query.toString());
+  const payment=verifiedSandboxTransaction(detail,intent,transactions.transactions);
+  if(payment){
+   const recorded=await writer(jwt,{action:"record_payment",id:intent.id,subscription:intent.subscription_id,...payment});
+   verifiedPayment=recorded.verified===true&&recorded.intent?.state==="paid";
+  }
+ }
+ return reply({state:detail.status,approvalUrl:approval,sandboxOnly:true,fulfillment:false,providerReportedPayment:!!detail.billing_info?.last_payment,verifiedPayment});
 }
 export async function POST(req:Request){
  if(!sandboxPilotEnabled())return reply({error:"Sandbox PayPal pilot unavailable."},404);
@@ -41,7 +53,7 @@ export async function POST(req:Request){
  let input;try{const raw=await req.text();if(raw.length>1024)throw Error("body");input=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400)}
  if(input?.action!=="start"&&input?.action!=="status")return reply({error:"Unsupported action."},400);
  try{
-  if(input.action==="status"){const x=await writer(session.access_token,{action:"status"});return await state(x.intent)}
+  if(input.action==="status"){const x=await writer(session.access_token,{action:"status"});return await state(x.intent,session.access_token)}
   const businessName=typeof input.businessName==="string"?input.businessName.trim():"";
   if(businessName.length<2||businessName.length>80||input.confirm!==true)return reply({error:"Confirm the EUR 49 sandbox pilot and enter a workspace name."},400);
   const token=await providerToken(),planId=process.env.PAYPAL_SANDBOX_ORDERFLOW_PLAN_ID!;
@@ -50,7 +62,7 @@ export async function POST(req:Request){
   // Atomic open-intent reservation occurs before any provider mutation. Concurrent
   // clicks and retries read the existing intent; an unknown result is not repeated.
   const reserved=await writer(session.access_token,{action:"reserve",businessName});
-  if(!mayCreateProviderSubscription(reserved))return await state(reserved.intent,token);
+  if(!mayCreateProviderSubscription(reserved))return await state(reserved.intent,session.access_token,token);
   const intent=reserved.intent!;
   if(intent.currency!=="EUR"||intent.amount_minor!==4900||intent.provider_plan_id!==planId)return reply({error:"Price changed; reconciliation required."},409);
   const details=await provider(token,"/v1/billing/subscriptions",{plan_id:planId,custom_id:intent.id,quantity:"1",application_context:{brand_name:"EURABYTE Sandbox QA",shipping_preference:"NO_SHIPPING",user_action:"SUBSCRIBE_NOW",return_url:SANDBOX_ORIGIN+"/checkout/orderflow?paypal=returned",cancel_url:SANDBOX_ORIGIN+"/checkout/orderflow?paypal=cancelled"}},intent.id);

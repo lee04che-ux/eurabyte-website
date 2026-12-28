@@ -2,7 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const TOKEN_DIGEST=Deno.env.get("EURABYTE_SANDBOX_INTENT_WRITER_SHA256")||""; // Deployment must inject the generated digest.
 const json=(data:object,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
-const select="id,product_slug,business_name,amount_minor,currency,provider_plan_id,subscription_id,approval_url,state";
+const select="id,product_slug,business_name,amount_minor,currency,provider_plan_id,subscription_id,approval_url,state,created_at";
 const same=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
 function approval(raw:unknown){try{if(typeof raw!=="string"||raw.length>2048)return false;const u=new URL(raw);return u.protocol==="https:"&&u.hostname==="www.sandbox.paypal.com"&&!u.username&&!u.password&&!u.port;}catch{return false}}
 async function body(req:Request){const read=req.body?.getReader();if(!read)throw Error("body");const chunks:Uint8Array[]=[];let n=0;while(true){const x=await read.read();if(x.done)break;n+=x.value.length;if(n>4096){await read.cancel();throw Error("body")}chunks.push(x.value)}const b=new Uint8Array(n);let i=0;for(const c of chunks){b.set(c,i);i+=c.length}return JSON.parse(new TextDecoder().decode(b))}
@@ -23,6 +23,22 @@ Deno.serve(async(req)=>{
  if(!p||p.product!=="orderflow")return json({error:"Only the OrderFlow EUR sandbox pilot is enabled"},400);
  const lookup=()=>db.from("paypal_checkout_intents").select(select).eq("environment","sandbox").eq("user_id",user.id).eq("product_slug","orderflow").in("state",["creating","awaiting_approval","paid"]).maybeSingle();
  if(p.action==="status"){const {data,error}=await lookup();return error?json({error:"Intent lookup unavailable"},503):json({intent:data})}
+ if(p.action==="record_payment"){
+  // Both the customer JWT and server-only writer token were checked above.
+  // Only authenticated server reads of a completed sandbox provider transaction use this branch.
+  if(typeof p.id!=="string"||typeof p.subscription!=="string"||!/^I-[A-Z0-9]+$/.test(p.subscription)||typeof p.payment!=="string"||! /^[A-Za-z0-9-]{3,50}$/.test(p.payment)||p.currency!=="EUR"||p.amountMinor!==4900||typeof p.paidAt!=="string"||typeof p.periodEnd!=="string")return json({error:"Invalid payment verification details"},400);
+  const paid=Date.parse(p.paidAt),end=Date.parse(p.periodEnd),now=Date.now();
+  if(!Number.isFinite(paid)||!Number.isFinite(end)||paid>now+300000||paid<now-7*86400000||end<=now||end<=paid||end>paid+35*86400000)return json({error:"Invalid billing period"},400);
+  const existing=await lookup();
+  if(existing.error||!existing.data||existing.data.id!==p.id||existing.data.subscription_id!==p.subscription||existing.data.currency!==p.currency||existing.data.amount_minor!==p.amountMinor||!["awaiting_approval","paid"].includes(existing.data.state)||paid<Date.parse(existing.data.created_at)-300000)return json({error:"Intent mismatch"},409);
+  // The existing RPC has an explicit sandbox branch that never writes live workspaces.
+  // The event ID identifies a provider GET reconciliation, not a webhook delivery.
+  const record=await db.rpc("paypal_apply_verified_event",{p_environment:"sandbox",p_event:"sandbox-reconcile:"+p.payment,p_type:"PAYMENT.SALE.COMPLETED",p_subscription:p.subscription,p_payment:p.payment,p_paid_at:p.paidAt,p_period_end:p.periodEnd,p_status:"active"});
+  if(record.error)return json({error:"Sandbox payment recording unavailable"},503);
+  const saved=await lookup();
+  if(saved.error||saved.data?.state!=="paid"||saved.data?.id!==p.id)return json({error:"Payment not verified"},409);
+  return json({intent:saved.data,verified:true});
+ }
  if(p.action==="reserve"){
   const name=typeof p.businessName==="string"?p.businessName.trim():"";
   if(name.length<2||name.length>80)return json({error:"Enter a valid workspace name"},400);
