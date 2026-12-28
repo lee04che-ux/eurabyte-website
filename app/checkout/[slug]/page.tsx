@@ -4,6 +4,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductArt from "@/components/ProductArt";
 import CheckoutForm from "@/components/CheckoutForm";
+import PayPalSandboxPilot from "@/components/PayPalSandboxPilot";
+import {sandboxPilotEnabled} from "@/lib/paypal-sandbox-checkout.mjs";
 import {getProduct} from "@/lib/products";
 import {customerSession,workspacesFor,sandboxEnabled} from "@/lib/subscription-server";
 import {DEMO_PLAN,workspaceActive,workspacePath,managePath,formatDate} from "@/lib/subscriptions";
@@ -22,6 +24,6 @@ export default async function Checkout({params}:{params:Promise<{slug:string}>})
  <section className={s.card}><h2>{existing&&workspaceActive(existing)?"Your subscription is active":"Set up your workspace"}</h2>
  {existing&&workspaceActive(existing)?<><p className={s.muted}>{existing.business_name} · Available until {formatDate(existing.period_end)}</p><Link className={s.primary} href={workspacePath(existing)}>Open workspace</Link><Link className={s.secondary} href={managePath(existing)}>Manage subscription</Link></>:<CheckoutForm slug={slug} existingName={existing?.business_name} enabled={enabled}/>}
  <div className={s.divider}/><div className={s.security}><LockKeyhole size={17}/><span>Only your signed-in account can open and manage your workspace.</span></div>
- </section></div><p className={s.foot}><ShieldCheck size={16}/> Demo payment mode is separate from live billing. No real money is collected.</p>
+ </section></div>{slug==="orderflow"&&sandboxPilotEnabled()&&<PayPalSandboxPilot/>}<p className={s.foot}><ShieldCheck size={16}/> Demo payment mode is separate from live billing. No real money is collected.</p>
  </div></main><Footer/></>
 }
