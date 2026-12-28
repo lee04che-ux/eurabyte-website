@@ -1,0 +1,18 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),ts=require("typescript");
+require.extensions[".ts"]=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);
+const {modules,example,today}=require("../lib/workspace.ts");
+const {workspaceDecisions,decisionNames,decisionCSV}=require("../lib/workspace-decisions.ts");
+const {sampleRows}=require("../lib/workspace-ui.ts");
+const m=id=>modules.find(m=>m.id===id);
+const day=n=>new Date(Date.parse(today())+n*86400000).toISOString().slice(0,10);
+const row=(id,overrides={},status)=>({id:"id-"+id,data:{...example(m(id)),...overrides},status:status||m(id).statuses[0],createdAt:day(0),updatedAt:day(0)});
+test("all 23 workflows have a named decision queue and valid sample analysis",()=>{assert.equal(modules.length,23);for(const mod of modules){assert.ok(decisionNames[mod.id]);const samples=sampleRows(mod);assert.ok(samples.length,mod.id);const decisions=workspaceDecisions(mod,samples);assert.ok(decisions.every(x=>x.id&&x.title&&x.next&&x.reason),mod.id)}});
+test("order exceptions take precedence over overdue delivery",()=>{const r=row("order",{date:day(-5),delivery:day(-1),lines:"ABC,2,90,100"});const [i]=workspaceDecisions(m("order"),[r]);assert.equal(i.severity,"critical");assert.equal(i.title,"Order pricing exception")});
+test("overdue invoice exposes balance without counting closed records",()=>{const r=row("pay",{invoice:"1000",due:day(-3),payments:day(-5)+",200,P1"});const [i]=workspaceDecisions(m("pay"),[r]);assert.equal(i.severity,"critical");assert.match(i.reason,/800/);assert.equal(workspaceDecisions(m("pay"),[{...r,status:"Written off"}]).length,0)});
+test("marketing opt-outs and contact permission are respected",()=>{assert.equal(workspaceDecisions(m("lead"),[row("lead",{permission:"No",next:day(-1)})]).length,0);assert.equal(workspaceDecisions(m("follow"),[row("follow",{permission:"No"})]).length,0)});
+test("replenishment triggered by available quantity",()=>{const r=row("stock",{opening:"10",reserved:"8",threshold:"5",target:"20",moves:""});const [i]=workspaceDecisions(m("stock"),[r]);assert.equal(i.title,"Replenishment needed");assert.match(i.reason,/18 units/)});
+test("completed and cancelled work never surfaces as overdue",()=>{const r=row("project",{start:day(-5),due:day(-1),completion:"100"},"Completed");assert.equal(workspaceDecisions(m("project"),[r]).length,0)});
+test("invalid prior records surface explicit error not fake findings",()=>{const r=row("order",{lines:"broken"});assert.equal(workspaceDecisions(m("order"),[r])[0].title,"Review invalid record")});
+test("CSV guards spreadsheet formulas and escapes quotes",()=>{const csv=decisionCSV([{id:"1",record:"=CMD()",status:"Open",severity:"high",title:'A "quote"',reason:"r",next:"n",owner:"o"}]);assert.match(csv,/"'=CMD\(\)"/);assert.match(csv,/"A ""quote"""/)});
