@@ -1,6 +1,7 @@
 // This branch must NEVER produce a deployable artifact. Read-only production diagnostic.
 import {preflight} from "./paypal-preflight.mjs";
 try {
+ console.log("PAYPAL_CONFIG_PRESENCE "+JSON.stringify({production:process.env.VERCEL_ENV==="production",liveMode:process.env.PAYPAL_MODE==="live",modePresent:!!process.env.PAYPAL_MODE,clientIdPresent:!!process.env.PAYPAL_CLIENT_ID,clientSecretPresent:!!process.env.PAYPAL_CLIENT_SECRET}));
  if(process.env.VERCEL_ENV!=="production"||process.env.PAYPAL_MODE!=="live")throw Error("Live production environment is not configured.");
  const result=await preflight();console.log("PAYPAL_LIVE_READONLY_RESULT "+JSON.stringify(result));
 } catch(e) {
