@@ -50,3 +50,6 @@ test("paid entitlement proof requires matching subscription, record, currency, a
 
 const {checkoutCreationDecision}=require("../lib/paypal-server.ts");
 test("checkout retries never create another provider subscription for an unresolved intent",()=>{assert.equal(checkoutCreationDecision(null),"create");assert.equal(checkoutCreationDecision({state:"creating"}),"block");assert.equal(checkoutCreationDecision({state:"creating",approval_url:"https://www.paypal.com/"}),"block");assert.equal(checkoutCreationDecision({state:"awaiting_approval",approval_url:"https://www.paypal.com/"}),"reuse");assert.equal(checkoutCreationDecision({state:"awaiting_approval"}),"block");assert.equal(checkoutCreationDecision({state:"paid"}),"block")});
+
+const {assertWebhook,requiredPaymentEvents}=require("../lib/paypal-server.ts");
+test("live checkout must have correct webhook URL and all required event types",()=>{const id="0H12345",url="https://eurabyte.com/api/paypal/webhook",hook={id,url,event_types:requiredPaymentEvents.map(name=>({name}))};assert.doesNotThrow(()=>assertWebhook(hook,id,url));assert.throws(()=>assertWebhook({...hook,url:"https://preview.example.com/api/paypal/webhook"},id,url));assert.throws(()=>assertWebhook({...hook,event_types:hook.event_types.slice(1)},id,url));assert.throws(()=>assertWebhook(hook,"OTHER",url));});

@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {customerSession,isSameOrigin} from "@/lib/subscription-server";
 import {getProduct} from "@/lib/products";
-import {paypalConfig,paypalCheckoutReady,payableCurrency,billingDb,paypalApi,assertPlan,approvalUrl,validSubscription,checkoutCreationDecision} from "@/lib/paypal-server";
+import {paypalConfig,paypalCheckoutReady,payableCurrency,billingDb,paypalApi,assertPlan,approvalUrl,validSubscription,checkoutCreationDecision,assertWebhook} from "@/lib/paypal-server";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 const reply=(data:object,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -19,6 +19,8 @@ export async function POST(req:Request){
  const {data:plan,error:planError}=await db.from("paypal_plan_registry").select("*").eq("environment",c.mode).eq("product_slug",b.product).eq("currency",b.currency).eq("amount_minor",price.amount_minor).eq("active",true).single();
  if(planError||!plan)return reply({error:"No verified provider plan for this price."},503);
  const api=await paypalApi(c);assertPlan(await api("/v1/billing/plans/"+encodeURIComponent(plan.provider_plan_id)),plan);
+ const webhookId=process.env.PAYPAL_WEBHOOK_ID!;
+ assertWebhook(await api("/v1/notifications/webhooks/"+encodeURIComponent(webhookId)),webhookId,(c.mode==="live"?"https://eurabyte.com":new URL(req.url).origin)+"/api/paypal/webhook");
  let {data:intent,error}=await db.from("paypal_checkout_intents").select("*").eq("environment",c.mode).eq("user_id",user.id).eq("product_slug",b.product).in("state",["creating","awaiting_approval","paid"]).maybeSingle();
  if(error)throw Error("Could not inspect current checkout.");
  if(intent?.state==="paid")return reply({error:"An existing subscription must be managed before creating another."},409);

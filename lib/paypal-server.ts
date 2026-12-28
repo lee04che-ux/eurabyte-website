@@ -35,3 +35,10 @@ export function checkoutCreationDecision(intent:{state:string;approval_url?:stri
  if(intent.state==="awaiting_approval"&&intent.approval_url)return "reuse";
  return "block";
 }
+
+// Do not create a paid checkout if the provider cannot deliver all fulfillment lifecycle events.
+export const requiredPaymentEvents=["PAYMENT.SALE.COMPLETED","PAYMENT.SALE.REFUNDED","PAYMENT.SALE.REVERSED","BILLING.SUBSCRIPTION.CANCELLED","BILLING.SUBSCRIPTION.SUSPENDED","BILLING.SUBSCRIPTION.EXPIRED","BILLING.SUBSCRIPTION.PAYMENT.FAILED"] as const;
+export function assertWebhook(hook:any,expectedId:string,expectedUrl:string){
+ const events=new Set(Array.isArray(hook?.event_types)?hook.event_types.map((e:any)=>e?.name):[]);
+ if(!/^[A-Z0-9]+$/.test(expectedId)||hook?.id!==expectedId||hook?.url!==expectedUrl||!requiredPaymentEvents.every(e=>events.has(e)||events.has("*")))throw Error("PayPal webhook registration does not match the checkout environment.");
+}
