@@ -3,6 +3,7 @@ import {cookies} from "next/headers";
 import {type Workspace,validSubdomain,tenantLabel,tenantHostname,workspaceActive,MAX_WORKSPACE_RECORDS} from "./subscriptions";
 import type {Row} from "./workspace";
 import {sandboxPilotEnabled} from "./paypal-sandbox-checkout.mjs";
+import {workspaceAccessEnvironments} from "./workspace-access.mjs";
 
 export function sandboxEnabled(){return process.env.VERCEL_ENV==="preview"&&process.env.EURABYTE_DEMO_CHECKOUT==="true"&&!!process.env.EURABYTE_SANDBOX_CHECKOUT_TOKEN}
 export function workspaceEnvironment():"sandbox"|"paypal_sandbox"|"live"{return sandboxPilotEnabled()?"paypal_sandbox":sandboxEnabled()?"sandbox":"live"}
@@ -18,9 +19,9 @@ export async function workspacesFor(client:CustomerClient,userId:string){
  if(error)throw Error("Workspace service is temporarily unavailable.");
  return (data??[]) as Workspace[];
 }
-export async function workspaceFor(client:CustomerClient,userId:string,subdomain:string){
+export async function workspaceFor(client:CustomerClient,userId:string,subdomain:string,allowPreviewSimulator=false){
  if(!validSubdomain(subdomain))return null;
- const {data,error}=await client.from("product_workspaces").select("*").eq("user_id",userId).eq("environment",workspaceEnvironment()).eq("subdomain",subdomain).maybeSingle();
+ const {data,error}=await client.from("product_workspaces").select("*").eq("user_id",userId).in("environment",workspaceAccessEnvironments(process.env,allowPreviewSimulator)).eq("subdomain",subdomain).maybeSingle();
  if(error)throw Error("Workspace service is temporarily unavailable.");
  return data as Workspace|null;
 }

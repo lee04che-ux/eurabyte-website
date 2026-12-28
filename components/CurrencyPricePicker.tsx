@@ -10,6 +10,7 @@ export default function CurrencyPricePicker({prices,active}:{prices:CatalogPrice
  return <div className={s.pricePicker}>
  {!active&&<label htmlFor="pricing-currency">Display currency<select id="pricing-currency" value={chosen} onChange={e=>setChosen(e.target.value)}>{prices.map(p=><option key={p.currency} value={p.currency}>{p.currency}</option>)}</select></label>}
  <div className={s.price}>{formatAmount(row.amount_minor,row.currency)} <small>{row.currency} / month</small></div>
- <p className={s.muted}>{active?"Current subscription amount.":"Regional catalogue price · live checkout not enabled. PayPal sandbox testing uses its own fixed EUR plan."}</p>
+ <p className={s.muted}>{active?"Current subscription amount.":"Regional reference price · not a charge. The sandbox pilot uses EUR only."}</p>
+ {!active&&<p className={s.muted}>{row.currency==="INR"?"PayPal does not support domestic Indian payments or INR collection. Domestic checkout is not available yet.":["USD","EUR","GBP"].includes(row.currency)?"International billing in this currency is subject to verified merchant support and plan activation.":"This currency is for price display only; a supported billing currency must be confirmed before payment."}</p>}
  </div>
 }

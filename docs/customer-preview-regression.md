@@ -10,3 +10,6 @@ Preview branch only: integration/paypal-billing-preflight. No production promoti
 
 Run: `node --test scripts/auth-origin.test.mjs scripts/customer-tools.test.mjs`.
 
+
+### Remaining QA
+The existing simulator workspace is accessible only via the preview tenant page and record route to its authenticated owner, not included in PayPal subscription/billing lookups, and cannot be used to verify or grant PayPal entitlement. No live workspace is exposed in the pilot. PayPal status is rechecked while the checkout is visible; no second subscription is initiated unless status positively confirms there is no existing one. INR is a display-only price, not a payable amount with PayPal in India. Do not promote until seller acceptance, verified payment, renewal/cancellation/refund handling and separate live readiness and release approval.

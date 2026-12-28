@@ -7,7 +7,7 @@ const reply=(data:object,status=200)=>NextResponse.json(data,{status,headers:{"C
 export async function POST(request:Request,{params}:{params:Promise<{subdomain:string}>}){
  if(!isSameOrigin(request))return reply({error:"Invalid request origin."},403);
  const {client,user}=await customerSession();if(!user)return reply({error:"Your session has expired. Sign in again."},401);
- const {subdomain}=await params;const label=tenantLabel(request.headers,new URL(request.url).hostname);if(label&&label!==subdomain)return reply({error:"Workspace not found."},404);const w=await workspaceFor(client,user.id,subdomain);if(!w||!workspaceActive(w))return reply({error:"An active subscription is required."},403);
+ const {subdomain}=await params;const label=tenantLabel(request.headers,new URL(request.url).hostname);if(label&&label!==subdomain)return reply({error:"Workspace not found."},404);const w=await workspaceFor(client,user.id,subdomain,true);if(!w||!workspaceActive(w))return reply({error:"An active subscription is required."},403);
  const m=moduleFor(w.product_slug);if(!m)return reply({error:"Unknown product."},404);
  if(Number(request.headers.get("content-length")||0)>150000)return reply({error:"Record is too large."},413);
  const text=await request.text();if(text.length>150000)return reply({error:"Record is too large."},413);

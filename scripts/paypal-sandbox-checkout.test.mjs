@@ -13,7 +13,7 @@ test("sandbox payment verification requires a matching completed transaction and
  const detail={id:"I-TEST",custom_id:"intent",plan_id:"P-TEST",status:"ACTIVE",billing_info:{last_payment:{amount:{currency_code:"EUR",value:"49.00"},time:"2026-12-28T11:00:00Z"},next_billing_time:"2027-01-28T11:00:00Z"}};
  const tx={id:"TX-123",status:"COMPLETED",time:"2026-12-28T11:00:01Z",amount_with_breakdown:{gross_amount:{currency_code:"EUR",value:"49.00"}}};
  assert.equal(verifiedSandboxTransaction(detail,intent,[tx],now)?.payment,"TX-123");
- for(const bad of [[],[tx,tx],[{...tx,status:"PENDING"}],[{...tx,status:"REFUNDED"}],[{...tx,time:"2026-12-27T11:00:00Z"}],[{...tx,amount_with_breakdown:{gross_amount:{currency_code:"USD",value:"49.00"}}}],[{...tx,amount_with_breakdown:{gross_amount:{currency_code:"EUR",value:"0.01"}}}]])assert.equal(verifiedSandboxTransaction(detail,intent,bad,now),null);
+ for(const bad of [[],[tx,tx],[{...tx,status:"PENDING"}],[{...tx,status:"UNCLAIMED"}],[{...tx,status:"REFUNDED"}],[{...tx,time:"2026-12-27T11:00:00Z"}],[{...tx,amount_with_breakdown:{gross_amount:{currency_code:"USD",value:"49.00"}}}],[{...tx,amount_with_breakdown:{gross_amount:{currency_code:"EUR",value:"0.01"}}}]])assert.equal(verifiedSandboxTransaction(detail,intent,bad,now),null);
  assert.equal(verifiedSandboxTransaction({...detail,status:"APPROVAL_PENDING"},intent,[tx],now),null);
  assert.equal(verifiedSandboxTransaction({...detail,custom_id:"other"},intent,[tx],now),null);
  assert.equal(verifiedSandboxTransaction({...detail,billing_info:{...detail.billing_info,next_billing_time:"2026-12-28T11:01:00Z"}},intent,[tx],now),null);

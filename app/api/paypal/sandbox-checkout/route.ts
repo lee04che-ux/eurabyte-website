@@ -69,7 +69,7 @@ async function state(intent:Intent|null,jwt:string,token?:string){
    if(verifiedPayment)workspacePath=recorded.workspacePath!;
   }
  }
- return reply({state:detail.status,approvalUrl:approval,sandboxOnly:true,fulfillment:false,providerReportedPayment:!!detail.billing_info?.last_payment,transactionStatus,verifiedPayment,workspacePath});
+ return reply({state:detail.status,approvalUrl:approval,sandboxOnly:true,fulfillment:verifiedPayment,providerReportedPayment:!!detail.billing_info?.last_payment,transactionStatus,verifiedPayment,workspacePath});
 }
 export async function POST(req:Request){
  if(!sandboxPilotEnabled())return reply({error:"Sandbox PayPal pilot unavailable."},404);
