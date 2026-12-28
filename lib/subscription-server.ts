@@ -2,9 +2,10 @@ import {createServerClient,type CookieOptions} from "@supabase/ssr";
 import {cookies} from "next/headers";
 import {type Workspace,validSubdomain,tenantLabel,tenantHostname,workspaceActive,MAX_WORKSPACE_RECORDS} from "./subscriptions";
 import type {Row} from "./workspace";
+import {sandboxPilotEnabled} from "./paypal-sandbox-checkout.mjs";
 
 export function sandboxEnabled(){return process.env.VERCEL_ENV==="preview"&&process.env.EURABYTE_DEMO_CHECKOUT==="true"&&!!process.env.EURABYTE_SANDBOX_CHECKOUT_TOKEN}
-export function workspaceEnvironment():"sandbox"|"live"{return sandboxEnabled()?"sandbox":"live"}
+export function workspaceEnvironment():"sandbox"|"paypal_sandbox"|"live"{return sandboxPilotEnabled()?"paypal_sandbox":sandboxEnabled()?"sandbox":"live"}
 export async function customerSession(){
  const jar=await cookies();
  const client=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>jar.getAll(),setAll:(items:{name:string;value:string;options:CookieOptions}[])=>{try{items.forEach(({name,value,options})=>jar.set(name,value,options));}catch{/* Middleware refreshes server-component cookies. */}}}});
