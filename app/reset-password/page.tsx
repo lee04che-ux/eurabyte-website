@@ -3,11 +3,15 @@ import {redirect,notFound} from "next/navigation";
 import {customerSession} from "@/lib/subscription-server";
 import {tenantLabel,workspacePath} from "@/lib/subscriptions";
 import ResetForm from "./ResetForm";
+import {tenantFromPath} from "@/lib/auth-origin.mjs";
+import {safeReturnTo} from "@/lib/return-to";
 
 export const metadata={title:"Reset password",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
-export default async function ResetPassword(){
- const label=tenantLabel(await headers());
+export default async function ResetPassword({searchParams}:{searchParams:Promise<{next?:string|string[]}>}){
+ const query=await searchParams;
+ const targetPath=safeReturnTo(typeof query.next==="string"?query.next:null);
+ const label=tenantLabel(await headers())??tenantFromPath(targetPath);
  if(!label)notFound();
  const target=workspacePath({subdomain:label});
  const {user}=await customerSession();

@@ -1,6 +1,7 @@
 // Provider checkout smoke test: sandbox only, no buyer approval, no real money or workspace activation.
 import {configuration} from "./paypal-preflight.mjs";
 import {randomUUID} from "node:crypto";
+import {SANDBOX_ORIGIN} from "../lib/auth-origin.mjs";
 async function run(){
  const env=process.env;
  if(env.VERCEL_ENV!=="preview"||env.VERCEL_GIT_COMMIT_REF!=="integration/paypal-billing-preflight"||env.PAYPAL_MODE!=="sandbox"||env.PAYPAL_SANDBOX_CHECKOUT_TEST!=="true")throw Error("TEST_DISABLED");
@@ -16,7 +17,7 @@ async function run(){
  }
  const plan=await call("/v1/billing/plans/"+planId),cycle=plan.billing_cycles?.[0],price=cycle?.pricing_scheme?.fixed_price;
  if(plan.status!=="ACTIVE"||plan.id!==planId||plan.billing_cycles?.length!==1||cycle.tenure_type!=="REGULAR"||cycle.total_cycles!==0||cycle.frequency.interval_unit!=="MONTH"||cycle.frequency.interval_count!==1||price.currency_code!=="EUR"||Math.round(Number(price.value)*100)!==amount||Number(plan.payment_preferences?.setup_fee?.value||0)!==0||Number(plan.taxes?.percentage||0)!==0)throw Error("PLAN_MISMATCH");
- const ref=randomUUID(),body={plan_id:planId,custom_id:ref,quantity:"1",application_context:{brand_name:"EURABYTE Sandbox QA",shipping_preference:"NO_SHIPPING",user_action:"SUBSCRIBE_NOW",return_url:"https://eurabyte.com/dashboard/subscriptions",cancel_url:"https://eurabyte.com/"}};
+ const ref=randomUUID(),body={plan_id:planId,custom_id:ref,quantity:"1",application_context:{brand_name:"EURABYTE Sandbox QA",shipping_preference:"NO_SHIPPING",user_action:"SUBSCRIBE_NOW",return_url:SANDBOX_ORIGIN+"/dashboard/subscriptions",cancel_url:SANDBOX_ORIGIN+"/products"}};
  const sub=await call("/v1/billing/subscriptions",body,ref);
  if(!/^I-[A-Z0-9]+$/.test(sub.id||""))throw Error("SUBSCRIPTION_ID_MISSING");
  const path="/v1/billing/subscriptions/"+sub.id;
