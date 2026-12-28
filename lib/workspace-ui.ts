@@ -41,7 +41,7 @@ export function workspaceKpi(m:Module,rows:Row[]){
  const count=(predicate:(r:NonNullable<typeof rs[number]>)=>boolean)=>rs.filter(predicate).length;
  switch(m.id){
  case "order":return {label:"Order value ₹",value:sum("Order total ₹"),note:"All recorded orders"};
- case "quote":return {label:"Quotation value ₹",value:sum("Total ₹"),note:"All recorded quotations"};
+ case "quote":return {label:"Quotations",value:rows.length,note:"Across recorded currencies"};
  case "pay":return {label:"Outstanding ₹",value:sum("Balance ₹"),note:"Recorded balances"};
  case "procure":return {label:"Lowest costs ₹",value:sum("Lowest landed cost ₹"),note:"Sum of lowest offers per request"};
  case "lead":return {label:"High-priority leads",value:count(r=>Number(r.metrics["Priority /100"])>=75),note:"Priority score ≥ 75"};
@@ -63,3 +63,4 @@ export function workspaceKpi(m:Module,rows:Row[]){
  default:return {label:"Active stages",value:new Set(rows.map(r=>r.status)).size,note:"In use"};
  }
 }
+

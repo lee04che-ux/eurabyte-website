@@ -16,7 +16,7 @@ export default function CheckoutForm({slug,existingName,enabled}:{slug:string;ex
   if(typeof result.workspace!=="string"||!/^\/workspace\/tenant\/[a-z0-9-]+$/.test(result.workspace))throw Error("Unexpected workspace response.");
   router.push(result.workspace);router.refresh();
  }catch(e){setError(e instanceof Error?e.message:"Please try again.");setBusy(false);}}
- if(!enabled)return <div className={s.warning}><strong>Live checkout is not available yet.</strong><p>PayPal integration is pending. You can continue using the product demo.</p></div>;
+ if(!enabled)return <div className={s.warning}><strong>Live checkout is not available yet.</strong><p>International PayPal and INR domestic checkout are being verified separately. You can continue using the product demo.</p></div>;
  return <form onSubmit={activate} className={s.form}>
  <label>Business or workspace name<input required minLength={2} maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Acme Studio" readOnly={!!existingName}/></label>
  <p className={s.muted}>A unique address will be assigned automatically. {existingName?"Your previous workspace and records will be restored.":"You can start adding your own records after activation."}</p>
@@ -27,3 +27,4 @@ export default function CheckoutForm({slug,existingName,enabled}:{slug:string;ex
  {error&&<p role="alert" className={s.error}>{error}</p>}
  </form>
 }
+

@@ -1,10 +1,11 @@
 "use client";
 import {useMemo,useState} from "react";
 import {AlertTriangle,ArrowRight,Download,Search,CheckCircle2,Clock3} from "lucide-react";
-import {workspaceDecisions,decisionNames,decisionCSV,type Decision} from "@/lib/workspace-decisions";
+import {workspaceDecisions,decisionNames,type Decision} from "@/lib/workspace-decisions";
 import type {Module,Row} from "@/lib/workspace";
 import s from "./DecisionCenter.module.css";
 import BusinessSnapshot from "./BusinessSnapshot";
+import {downloadWorkbook} from "@/lib/xlsx-export";
 
 export default function DecisionCenter({module:m,rows,onOpen,busy}:{module:Module;rows:Row[];onOpen:(r:Row)=>void;busy:boolean}){
  const items=useMemo(()=>workspaceDecisions(m,rows),[m,rows]);
@@ -12,7 +13,7 @@ export default function DecisionCenter({module:m,rows,onOpen,busy}:{module:Modul
  const [search,setSearch]=useState("");
  const shown=items.filter(i=>(filter==="all"||i.severity===filter)&&[i.record,i.owner,i.title,i.reason,i.next].some(t=>t.toLowerCase().includes(search.trim().toLowerCase())));
  const critical=items.filter(i=>i.severity==="critical").length,high=items.filter(i=>i.severity==="high").length;
- function save(){const url=URL.createObjectURL(new Blob(["\ufeff"+decisionCSV(shown)],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=m.slug+"-action-queue.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ function save(){downloadWorkbook(m.slug+"-action-queue",[{name:"Actions",rows:[["Record","Status","Priority","Issue","Evidence","Next step","Owner","Due"],...shown.map(i=>[i.record,i.status,i.severity,i.title,i.reason,i.next,i.owner,i.due||""])]}])}
  return <section className={s.panel} aria-label="Decision center">
   <div className={s.head}><div><span className={s.eyebrow}>WORK TO DO</span><h2>{decisionNames[m.id]||"Action queue"}</h2><p>Prioritized from your recorded data, not external monitoring. Review before taking action.</p></div><button type="button" className={s.control} disabled={!shown.length} onClick={save}><Download size={16}/> Export actions</button></div>
   <BusinessSnapshot module={m} rows={rows}/>
