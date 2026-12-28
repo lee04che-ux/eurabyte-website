@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function middleware(request: NextRequest) {
   const path=request.nextUrl.pathname;
+  if(path==="/api/paypal/sandbox-webhook"&&process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="integration/paypal-billing-preflight")return NextResponse.next();
   const label=tenantLabel(request.headers,request.nextUrl.hostname);
   const central=centralAuthOrigin();
   // A tenant address is a bookmark, not a separate authentication origin.
