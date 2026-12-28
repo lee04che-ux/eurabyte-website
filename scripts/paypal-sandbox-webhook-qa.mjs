@@ -18,6 +18,6 @@ async function run(){
  const verified=await api("/v1/notifications/webhooks/"+hook.id);
  if(verified.url!==url||!events.every(e=>verified.event_types.some(t=>t.name===e)))throw Error("WEBHOOK_MISMATCH");
  console.log("PAYPAL_SANDBOX_WEBHOOK_REGISTERED "+JSON.stringify({sandbox:true,id:hook.id,eventCount:events.length,created:!matches.length}));
- for(const event_type of ["PAYMENT.SALE.COMPLETED","BILLING.SUBSCRIPTION.CANCELLED"]){const mock=await api("/v1/notifications/simulate-event",{url,event_type});console.log("PAYPAL_MOCK_EVENT_QUEUED "+JSON.stringify({eventType:event_type,id:mock.id,simulatorOnly:true}));}
+ if(env.PAYPAL_SANDBOX_SIMULATE_EVENTS==="true")for(const event_type of ["PAYMENT.SALE.COMPLETED","BILLING.SUBSCRIPTION.CANCELLED"]){const mock=await api("/v1/notifications/simulate-event",{url,event_type});console.log("PAYPAL_MOCK_EVENT_QUEUED "+JSON.stringify({eventType:event_type,id:mock.id,simulatorOnly:true}));}
 }
 try{await run()}catch(e){console.error("PAYPAL_WEBHOOK_QA_FAILED "+(/^[A-Za-z0-9_-]+$/.test(e?.message)?e.message:"UNEXPECTED"));process.exitCode=1}
