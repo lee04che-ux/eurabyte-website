@@ -1,4 +1,4 @@
-import raw from "./workspace-catalog.json" with {type:"json"};
+import raw from "./workspace-catalog.json";
 export type Field={key:string;label:string;kind:string;example:string|number;options:string[];required:boolean};
 export type Module={id:string;slug:string;name:string;group:string;title:string;description:string;fields:Field[];statuses:string[];summary:string;guide:string;external:string};
 export const modules:Module[]=raw;
@@ -27,7 +27,7 @@ export function validate(m:Module,data:unknown,status:string,existing:Row[]=[],i
  if(!m.statuses.includes(status)||!data||typeof data!=="object"||Array.isArray(data))throw Error("Invalid record or status.");
  const x:Fields={};for(const f of m.fields){const v=(data as Record<string,unknown>)[f.key]??(f.key==="currency"?"INR":f.required?undefined:"");if(typeof v!=="string"&&typeof v!=="number")throw Error("Invalid "+f.label);const s=String(v).trim();if(s.length>20000||(!s&&f.required))throw Error("Check "+f.label);if(s){if(f.kind==="number")num(s);if(f.kind==="date")date(s);if(f.kind==="time")clock(s);if(f.kind==="select"&&!f.options.includes(s))throw Error("Choose "+f.label);if(f.kind==="logo"&&(!/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)||s.length>18000))throw Error("Upload a valid small business logo.");}x[f.key]=s}
  const others=existing.filter(r=>r.id!==id),metric:Result["metrics"]={},detail:Result["detail"]=[];let action="Review record",draft="",blocked=false;let taxBreakdown:Result["taxBreakdown"];
- const amount=(n:number)=>{const digits=x.currency?new Intl.NumberFormat("en-IE",{style:"currency",currency:x.currency}).resolvedOptions().maximumFractionDigits:2;const scale=10**digits;return Math.round((n+Math.sign(n)*Number.EPSILON)*scale)/scale};
+ const amount=(n:number)=>{const digits=x.currency?new Intl.NumberFormat("en-IE",{style:"currency",currency:x.currency}).resolvedOptions().maximumFractionDigits??2:2;const scale=10**digits;return Math.round((n+Math.sign(n)*Number.EPSILON)*scale)/scale};
  const n=(key:string,positive=false)=>num(x[key],positive);
  const unique=(key:string)=>{if(others.some(r=>lower(r.data[key]||"")===lower(x[key])))throw Error("Duplicate "+key+" reference.")};
  const eligible=(ok:boolean,reason:string)=>{blocked=!ok;action=ok?"Eligible for manual review":reason};
