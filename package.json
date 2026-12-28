@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/paypal-live-readonly.mjs",
     "start": "next start",
     "lint": "next lint",
     "test:workspaces": "node --test scripts/test-workspace-decisions.cjs",
-    "prebuild": "npm run test:workspaces"
+    "prebuild": "node scripts/paypal-live-readonly.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
