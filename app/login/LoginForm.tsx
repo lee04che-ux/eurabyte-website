@@ -8,14 +8,14 @@ import type {Product} from "@/lib/products";
 import s from "./login.module.css";
 
 type LoginProduct={slug:Product["slug"];name:string;title:string};
-type Busy="google"|"email"|"reset"|null;
+type Busy="google"|"email"|"reset"|"signup"|null;
 export default function LoginForm({target,product,business,initialError,tenant=false}:{target:string;product?:LoginProduct;business?:string;initialError:boolean;tenant?:boolean}){
  const [error,setError]=useState(initialError?"Sign-in wasn't completed. Please try again.":"");
  const [busy,setBusy]=useState<Busy>(null);
  const [email,setEmail]=useState("");
  const [password,setPassword]=useState("");
  const [visible,setVisible]=useState(false);
- const [mode,setMode]=useState<"signin"|"reset"|"sent">("signin");
+ const [mode,setMode]=useState<"signin"|"reset"|"sent"|"signup"|"signup-sent">("signin");
  const cookieFlags="; Path=/; SameSite=Lax";
  const secureFlag=()=>window.location.protocol==="https:"?"; Secure":"";
  function clearRecovery(){document.cookie="eb_recovery=; Max-Age=0"+cookieFlags+secureFlag();}
@@ -36,6 +36,13 @@ export default function LoginForm({target,product,business,initialError,tenant=f
   try{clearRecovery();rememberTarget(900);const {error}=await supabaseBrowser().auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/auth/callback"}});if(error)throw error;}
   catch{setError("We couldn't connect to Google. Please try again.");setBusy(null);}
  }
+ async function signup(e:React.FormEvent){
+  e.preventDefault();if(password.length<12){setError("Choose a password with at least 12 characters.");return;}setBusy("signup");setError("");
+  try{clearRecovery();rememberTarget(3600);const {data,error}=await supabaseBrowser().auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+"/auth/callback"}});
+   if(error)throw error;if(data.session&&data.user&&!data.user.is_anonymous){window.location.replace(target);return;}setPassword("");setMode("signup-sent");
+  }catch{setError("Account registration could not be completed. Try again, sign in if you already have an account, or contact support.");}
+  finally{setBusy(null);}
+ }
  async function requestReset(e:React.FormEvent){
   e.preventDefault();setBusy("reset");setError("");
   try{
@@ -47,9 +54,9 @@ export default function LoginForm({target,product,business,initialError,tenant=f
   }catch{clearRecovery();setError("We couldn't request a reset link right now. Try again later or contact support.");}
   finally{setBusy(null);}
  }
- function changeMode(next:"signin"|"reset"){setError("");setPassword("");setVisible(false);setMode(next);}
- const title=mode==="reset"?"Reset your password":mode==="sent"?"Check your email":tenant?"Welcome back.":product?(target.startsWith("/checkout/")?"Subscribe to ":"Try ")+product.name:"Sign in to your workspace";
- const desc=mode==="reset"?"Enter the email address you use for this workspace.":mode==="sent"?"If an eligible account exists, a password reset link has been requested. Open it in this same browser.":tenant?business?"Sign in to your "+business+" workspace.":"Sign in to access your subscribed application.":product?(target.startsWith("/checkout/")?"Sign in to set up your subscription and private workspace.":"Sign in to open the interactive sample workspace."):"Use your Google account or email and password to access your EURABYTE applications.";
+ function changeMode(next:"signin"|"reset"|"signup"){setError("");setPassword("");setVisible(false);setMode(next);}
+ const title=mode==="signup"?"Create your EURABYTE account":mode==="signup-sent"?"Check your email":mode==="reset"?"Reset your password":mode==="sent"?"Check your email":tenant?"Welcome back.":product?(target.startsWith("/checkout/")?"Subscribe to ":"Try ")+product.name:"Sign in to your workspace";
+ const desc=mode==="signup"?"Register with your email and a secure password.":mode==="signup-sent"?"If registration is available for this address, open the verification link in this same browser.":mode==="reset"?"Enter the email address you use for this workspace.":mode==="sent"?"If an eligible account exists, a password reset link has been requested. Open it in this same browser.":tenant?business?"Sign in to your "+business+" workspace.":"Sign in to access your subscribed application.":product?(target.startsWith("/checkout/")?"Sign in to set up your subscription and private workspace.":"Sign in to open the interactive sample workspace."):"Use your Google account or email and password to access your EURABYTE applications.";
  return <main className={s.shell+(tenant?" "+s.tenantShell:"")}>
   <div className={s.inner}>
    {!tenant&&<Link href={product?"/products/"+product.slug:"/products"} className={s.back}><ArrowLeft size={17}/> {product?"Back to "+product.name:"Back to products"}</Link>}
@@ -67,8 +74,17 @@ export default function LoginForm({target,product,business,initialError,tenant=f
        <div className={s.field}><div className={s.fieldHeading}><label htmlFor="login-password">Password</label><button type="button" className={s.textButton} disabled={!!busy} onClick={()=>changeMode("reset")}>Forgot password?</button></div><div className={s.passwordField}><input id="login-password" name="password" type={visible?"text":"password"} autoComplete="current-password" placeholder="Enter your password" required disabled={!!busy} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" className={s.visibility} aria-label={visible?"Hide password":"Show password"} aria-pressed={visible} disabled={!!busy} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></div>
        <button className={s.primary} disabled={!!busy} aria-busy={busy==="email"} type="submit"><span>{busy==="email"?"Signing in…":"Sign in"}</span>{busy==="email"?<LoaderCircle className={s.spin} size={17}/>:<ArrowRight size={17}/>}</button>
       </form>
+      <button type="button" className={s.backToSignIn} disabled={!!busy} onClick={()=>changeMode("signup")}>New to EURABYTE? Create an account <ArrowRight size={16}/></button>
      </>
     </>}
+    {mode==="signup"&&<form className={s.form} onSubmit={signup}>
+     <div className={s.field}><label htmlFor="signup-email">Email address</label><input id="signup-email" type="email" autoComplete="email" required disabled={!!busy} value={email} onChange={e=>setEmail(e.target.value)}/></div>
+     <div className={s.field}><label htmlFor="signup-password">Password (at least 12 characters)</label><div className={s.passwordField}><input id="signup-password" type={visible?"text":"password"} autoComplete="new-password" required minLength={12} maxLength={128} disabled={!!busy} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" className={s.visibility} aria-label={visible?"Hide password":"Show password"} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></div>
+     <p className={s.desc}>Review our <Link href="/privacy">privacy policy</Link> before registering.</p>
+     <button className={s.primary} type="submit" disabled={!!busy}>{busy==="signup"?"Creating account…":"Create account"} <ArrowRight size={17}/></button>
+     <button type="button" className={s.backToSignIn} disabled={!!busy} onClick={()=>changeMode("signin")}><ArrowLeft size={16}/> Back to sign in</button>
+    </form>}
+    {mode==="signup-sent"&&<button type="button" className={s.primary} onClick={()=>changeMode("signin")}>Back to sign in <ArrowRight size={17}/></button>}
     {mode==="reset"&&<form className={s.form} onSubmit={requestReset}>
      <div className={s.field}><label htmlFor="reset-email">Email address</label><input id="reset-email" name="email" type="email" autoComplete="email" placeholder="you@company.com" required disabled={!!busy} value={email} onChange={e=>setEmail(e.target.value)}/></div>
      <button className={s.primary} type="submit" disabled={!!busy} aria-busy={busy==="reset"}><span>{busy==="reset"?"Requesting link…":"Send reset link"}</span>{busy==="reset"?<LoaderCircle size={17} className={s.spin}/>:<Mail size={17}/>}</button>
