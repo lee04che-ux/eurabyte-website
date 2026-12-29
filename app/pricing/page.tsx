@@ -2,6 +2,11 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import {customerSession} from "@/lib/subscription-server";
 import Offers from "@/components/Offers";
+export const metadata = {
+ title:"Product pricing and 14-day trials",
+ description:"Compare EURABYTE plans in 28 currencies. Start at ₹500 per month in India or save 20% with annual billing. Try a product for 14 days without a card.",
+ alternates:{canonical:"https://eurabyte.com/pricing"}
+};
 export const dynamic="force-dynamic";
 export default async function Pricing(){
  const {client,user}=await customerSession();
