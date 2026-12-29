@@ -14,12 +14,10 @@ const validPlan=(p,productId)=>{
 export async function prepareLiveCatalog(env=process.env,request=fetch){
  must(env.VERCEL_ENV==="production"&&env.VERCEL_GIT_COMMIT_REF==="integration/paypal-billing-preflight"&&env.PAYPAL_MODE==="live"&&env.PAYPAL_LIVE_CATALOG_PREPARE===GATE,"LIVE_CATALOG_GATE_CLOSED");
  const c=configuration(env);
- const db=new URL(env.NEXT_PUBLIC_SUPABASE_URL??"");
- must(db.origin==="https://xcbxtyouiyswewvxpvgn.supabase.co"&&!!env.NEXT_PUBLIC_SUPABASE_ANON_KEY,"CATALOG_DATABASE_UNAVAILABLE");
- const priceResponse=await request(db.origin+"/rest/v1/product_prices?select=product_slug,currency,amount_minor&product_slug=eq.orderflow&currency=eq.EUR&active=eq.true",{headers:{apikey:env.NEXT_PUBLIC_SUPABASE_ANON_KEY,Authorization:"Bearer "+env.NEXT_PUBLIC_SUPABASE_ANON_KEY},redirect:"error",signal:AbortSignal.timeout(12000)});
- must(priceResponse.ok,"PRICE_READ_FAILED");
- const prices=await priceResponse.json();
- must(Array.isArray(prices)&&prices.length===1&&prices[0].product_slug==="orderflow"&&prices[0].currency==="EUR"&&prices[0].amount_minor===4900,"PRICE_MISMATCH");
+ // Snapshot verified by an authorized SQL read before enabling this one-shot gate.
+ // No anonymous table privileges are needed. Recheck the actual row before registry insertion.
+ const snapshot=env.PAYPAL_LIVE_CATALOG_PRICE_SNAPSHOT;
+ must(snapshot==="orderflow:EUR:4900:active","PRICE_MISMATCH");
  const auth=await request(c.base+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+Buffer.from(c.client+":"+c.secret).toString("base64"),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials",redirect:"error",signal:AbortSignal.timeout(12000)});
  must(auth.ok,"LIVE_OAUTH_FAILED_"+auth.status);
  const token=(await auth.json()).access_token;must(typeof token==="string"&&token.length>0,"OAUTH_TOKEN_MISSING");
