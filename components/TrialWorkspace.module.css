@@ -3,3 +3,30 @@
 .reservedAddress{font-size:12px;color:#1266b4;overflow-wrap:anywhere;line-height:1.4}
 .lineEditor,.logoField{grid-column:1/-1;min-width:0;margin:0;border:1px solid #e4e2db;border-radius:9px;padding:12px}.lineEditor legend,.logoField legend{font-size:13px;font-weight:650;color:#26374b;padding:0 5px}.lineScroll{overflow-x:auto;margin-bottom:11px}.lineTable{border-collapse:collapse;width:100%;min-width:350px;table-layout:auto}.lineTable th{font-size:11px;font-weight:650;color:#52616b;text-align:left;padding:5px}.lineTable td{padding:4px}.lineTable td input{min-width:100px;width:100%;border:1px solid #d6dce0;border-radius:6px;padding:8px;font-size:13px}.lineTable td input[type=number]{min-width:70px}.lineTable td input[type=date]{min-width:125px}.removeLine{display:flex;align-items:center;justify-content:center;width:30px;height:34px;cursor:pointer;border:0;background:#fff;color:#82504b;border-radius:6px}.removeLine:hover{background:#fff0ed}.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.logoPreview{max-width:140px;max-height:65px;object-fit:contain;margin-bottom:10px}.logoActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.logoActions input{max-width:100%}.logoField p{font-size:12px;margin:8px 0 0}
 @media(max-width:600px){.lineEditor,.logoField{padding:8px}.lineScroll{max-width:100%}.lineTable{min-width:320px}}
+
+@media screen and (max-width:760px){
+ .wrap{width:calc(100% - 28px);grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 0 44px}
+ .wrap>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .layout,.form{grid-template-columns:minmax(0,1fr);gap:14px}
+ .card{padding:15px;border-radius:16px}.heading{gap:14px}.heading h1{font-size:32px;line-height:1.1}
+ .heading .secondary,.actions button,.lineEditor>.secondary{width:100%;justify-content:center}
+ .wrap button,.wrap summary,.crumb a{min-height:44px}.wrap summary{line-height:1.4;padding-block:11px}
+ .wrap details{margin-block:0!important;width:100%;padding:6px 14px}
+ .wrap details[open]{padding-bottom:16px}.wrap details fieldset{min-inline-size:0}
+ .notice>div,.wrap .notice{min-width:0}.notice{padding:13px}
+ .form label{font-size:14px}.form input,.form select,.form textarea{max-width:100%;min-height:46px}
+ .lineEditor{padding:0;border:0}.lineEditor legend{font-size:15px;padding:0;margin-bottom:8px}
+ .lineScroll{overflow:visible}.lineTable,.lineTable tbody{display:block;width:100%;min-width:0}
+ .lineTable thead{display:none}
+ .lineTable tr{display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px;padding:48px 11px 13px;background:#f2f6fa;border-radius:13px;margin-bottom:10px;border:1px solid #dce6ef}
+ .lineTable tr::before{content:attr(data-row);position:absolute;top:13px;left:12px;font-size:13px;font-weight:700;color:#315278}
+ .lineTable td{display:block;min-width:0;padding:0}
+ .lineTable td:first-child,.lineTable td:has(input[type=date]),.lineTable td:nth-last-child(2):nth-child(even){grid-column:1/-1}
+ .lineTable td[data-label]::before{content:attr(data-label);display:block;font-size:13px;color:#344e68;font-weight:600;margin-bottom:5px}
+ .lineTable td input[type]{display:block;min-width:0;width:100%;padding:10px 8px}
+ .lineTable td:last-child{position:absolute;right:2px;top:0}
+ .removeLine{width:44px;height:44px;background:transparent;color:#9c3737}
+ .tableScroll{max-width:100%;overscroll-behavior-inline:contain}.cardHead{gap:8px}.success,.error{font-size:15px}
+ .metrics{grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr))}
+}
+@media screen and (max-width:359px){.lineTable tr{grid-template-columns:minmax(0,1fr)}}

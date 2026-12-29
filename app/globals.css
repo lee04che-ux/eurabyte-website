@@ -43,3 +43,36 @@ label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 7px; }
  body:has([data-print-document]) :has([data-print-document]){display:block!important;position:static!important;width:auto!important;max-width:none!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
  body:has([data-print-document]) [data-no-print]{display:none!important}
 }
+
+@media screen and (max-width:760px){
+ html{scroll-padding-top:68px;-webkit-text-size-adjust:100%}
+ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+ input:not([type=checkbox]):not([type=radio]),textarea,select{font-size:16px!important;max-width:100%;min-width:0}
+ input[type=checkbox],input[type=radio]{width:20px!important;height:20px;flex:none;accent-color:#1266b4;vertical-align:middle}
+ button,a,summary{touch-action:manipulation}
+ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #1266b4;outline-offset:3px}
+ .section{padding:30px 0 42px}.container{width:calc(100% - 32px)}
+ main.section>.container{grid-template-columns:minmax(0,1fr)!important}
+ main.section>.container:has(form)>div:first-child>.card{display:none}
+ main.section>.container:has(form)>div:first-child>div{margin-top:12px!important}
+ form.card{grid-template-columns:minmax(0,1fr);padding:17px;border-radius:16px}
+ form.card>div[style*="grid"]{grid-template-columns:minmax(0,1fr)!important;gap:15px!important}
+ form.card label{font-size:14px}
+ footer .footer-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+ footer .footer-grid>div:nth-child(2){display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+ footer .footer-grid>div:nth-child(2)>b{grid-column:1/-1}
+ footer .footer-grid a{display:inline-flex;align-items:center;min-height:44px;font-size:15px!important;overflow-wrap:anywhere}
+ footer .footer-grid p{margin:0}
+ .mobile-prices{padding:30px 16px 52px!important;line-height:1.55}
+ .mobile-prices h1{line-height:1.08;font-weight:700}
+ .mobile-prices>section>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px!important;background:white;border:1px solid #dce4eb;border-radius:14px;padding:14px}
+ .mobile-prices label{margin:0;display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+ .mobile-prices select{margin-left:auto;width:auto;min-width:110px!important}
+ .mobile-prices article{padding:18px!important}
+ .mobile-prices article h2{font-weight:700;font-size:19px}
+ .mobile-prices article button,.mobile-prices article a{display:inline-flex;min-height:44px;align-items:center;font-size:14px;font-weight:600}
+ .mobile-prices article button{background:#fff;border-radius:8px;padding:8px 10px!important;color:#16558f;border:1px solid #d0dee9}
+ .mobile-prices article fieldset{min-inline-size:0}
+ .mobile-prices article fieldset label{display:flex!important}
+ .mobile-prices [role=status]:not(:empty){top:66px!important;padding:10px;border-radius:10px}
+}
