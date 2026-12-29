@@ -6,7 +6,7 @@ Production-only secrets: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_LIVE_WRI
 
 Separate controls:
 - PAYPAL_LIVE_WEBHOOK_ID and PAYPAL_LIVE_WEBHOOK_ENABLED=true: register only against the permanent, reachable live route `https://eurabyte.com/api/paypal/live-webhook` after the staged code is released with sales closed. Validate signature handling and database writer.
-- PAYPAL_LIVE_CHECKOUT_ENABLED=true: only after a controlled real purchase has been approved, the exact PayPal plan activated, its registry row enabled, webhook delivery confirmed, and all required legal/customer-facing terms reviewed. For the controlled pilot, restrict access to the approved test buyer before opening the general catalog.
+- PAYPAL_LIVE_CHECKOUT_ENABLED=true: only after a controlled real purchase has been approved, the exact PayPal plan activated, its registry row enabled, webhook delivery confirmed, and all required legal/customer-facing terms reviewed. For the controlled pilot set PAYPAL_LIVE_CHECKOUT_ACCESS=pilot and PAYPAL_LIVE_CHECKOUT_TEST_USER_ID to the approved buyer account UUID. Missing or unknown access mode denies every buyer. Only after a real approved purchase and independent verification set PAYPAL_LIVE_CHECKOUT_ACCESS=public.
 - Leave the one-shot catalog flags disabled.
 - Payment proof requires a matching verified signature, provider subscription, exact registered plan, matching custom intent ID, and completed transaction. Return URL never grants access.
 - Cancellation preserves the successfully paid term but closes the recurring intent. Refund/reversal of the most recent payment suspends access; older refunds are recorded for review. A closed intent receiving a new payment fails for manual reconciliation. Customer records are retained.

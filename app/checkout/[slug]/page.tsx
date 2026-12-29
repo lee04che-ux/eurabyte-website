@@ -6,7 +6,7 @@ import ProductArt from "@/components/ProductArt";
 import CheckoutForm from "@/components/CheckoutForm";
 import PayPalSandboxPilot from "@/components/PayPalSandboxPilot";
 import PayPalLiveCheckout from "@/components/PayPalLiveCheckout";
-import {liveCheckoutEnabled,liveBridgeConfigured} from "@/lib/paypal-live-server.mjs";
+import {liveCheckoutAllowedForUser,liveBridgeConfigured} from "@/lib/paypal-live-server.mjs";
 import CurrencyPricePicker from "@/components/CurrencyPricePicker";
 import {sandboxPilotEnabled} from "@/lib/paypal-sandbox-checkout.mjs";
 import {getProduct} from "@/lib/products";
@@ -19,7 +19,7 @@ export const metadata={title:"Subscribe",robots:{index:false,follow:false}};
 export default async function Checkout({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const p=getProduct(slug);if(!p)notFound();
  const {client,user}=await customerSession();if(!user)redirect("/login?next="+encodeURIComponent("/checkout/"+slug));
- const existing=(await workspacesFor(client,user.id)).find(w=>w.product_slug===slug);const enabled=sandboxEnabled();const pilot=slug==="orderflow"&&sandboxPilotEnabled();const live=slug==="orderflow"&&(liveCheckoutEnabled()||!!existing&&liveBridgeConfigured());
+ const existing=(await workspacesFor(client,user.id)).find(w=>w.product_slug===slug);const enabled=sandboxEnabled();const pilot=slug==="orderflow"&&sandboxPilotEnabled();const live=slug==="orderflow"&&(liveCheckoutAllowedForUser(user.id)||!!existing&&liveBridgeConfigured());
  const {data:catalog}=await client.from("product_prices").select("currency,amount_minor").eq("product_slug",slug).eq("active",true).order("currency");
  const prices=(catalog??[]).filter(p=>typeof p.currency==="string"&&/^[A-Z]{3}$/.test(p.currency)&&Number.isSafeInteger(p.amount_minor)&&p.amount_minor>0);
  return <><Header/><main className={s.main}><div className={s.wrap}>
