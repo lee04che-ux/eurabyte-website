@@ -9,12 +9,76 @@ import {tenantHostname} from "@/lib/subscriptions";
 import Reports from "./Reports";
 import InvoiceDocument from "./InvoiceDocument";
 import {sampleRows,detailColumns,lineSchemaFor} from "@/lib/workspace-ui";
-import {editableRows} from "@/lib/line-items.mjs";
+import {editableRows,encodeRows} from "@/lib/line-items.mjs";
 import {createWorkbook} from "@/lib/xlsx-export.mjs";
 import LineItemEditor from "./LineItemEditor";
 import BusinessLogoField from "./BusinessLogoField";
 import s from "./TrialWorkspace.module.css";
 
+// Read only the tabular data in EURABYTE workbooks, entirely on this device.
+async function readTables(file:File):Promise<string[][][]>{
+ const limit=8*1024*1024;
+ if(!/\.xlsx$/i.test(file.name)||file.size>limit)throw Error("Choose an .xlsx export up to 8 MB.");
+ const bytes=new Uint8Array(await file.arrayBuffer()),view=new DataView(bytes.buffer);
+ const u16=(i:number)=>view.getUint16(i,true),u32=(i:number)=>view.getUint32(i,true);
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ const end=bytes.length-22;
+ if(end<0||u32(end)!==0x06054b50||u16(end+10)>128)throw Error("Choose an unencrypted Excel workbook.");
+ let pos=u32(end+16),remaining=limit;
+ const docs=new Map<string,Document>();
+ for(let i=0;i<u16(end+10);i++){
+  if(u32(pos)!==0x02014b50)throw Error("Invalid workbook index.");
+  const method=u16(pos+10),size=u32(pos+20),length=u32(pos+24),local=u32(pos+42),n=u16(pos+28);
+  const name=decoder.decode(bytes.subarray(pos+46,pos+46+n)),crc=u32(pos+16);
+  pos+=46+n+u16(pos+30)+u16(pos+32);
+  if(!/^xl\/(workbook|sharedStrings|worksheets\/sheet[1-5])\.xml$/.test(name))continue;
+  if(docs.has(name)||length>remaining||u32(local)!==0x04034b50||![0,8].includes(method))throw Error("Unsupported or oversized worksheet.");
+  remaining-=length;
+  const start=local+30+u16(local+26)+u16(local+28);
+  if(start+size>end)throw Error("Incomplete worksheet.");
+  const packed=bytes.slice(start,start+size);
+  let raw:Uint8Array=packed;
+  if(method===8){
+   const reader=new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+   raw=new Uint8Array(length);let offset=0;
+   for(;;){const chunk=await reader.read();if(chunk.done)break;
+    if(offset+chunk.value.length>length){await reader.cancel();throw Error("Invalid workbook size.")}
+    raw.set(chunk.value,offset);offset+=chunk.value.length}
+   if(offset!==length)throw Error("Incomplete workbook.");
+  }
+  let checksum=0xffffffff;
+  for(let idx=0;idx<raw.length;idx++){const b=raw[idx];checksum^=b;for(let k=0;k<8;k++)checksum=(checksum>>>1)^((checksum&1)?0xedb88320:0)}
+  if(length!==raw.length||((checksum^0xffffffff)>>>0)!==crc)throw Error("Damaged workbook.");
+  const xml=decoder.decode(raw);
+  if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error("Unsupported workbook XML.");
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.querySelector("parsererror"))throw Error("Invalid Excel XML.");
+  docs.set(name,doc);
+ }
+ const names=Array.from(docs.get("xl/workbook.xml")?.querySelectorAll("sheet")??[],s=>s.getAttribute("name"));
+ if(names[0]!=="Records"||names[names.length-1]!=="Results"||names.length>5)throw Error("Use a workbook exported from this product.");
+ const values=Array.from(docs.get("xl/sharedStrings.xml")?.querySelectorAll("si")??[],s=>s.textContent||"");
+ return names.slice(0,-1).map((name,i)=>{
+  if(name!==["Records","Line items","Charges","Additional taxes"][i])throw Error("Keep the original sheet order.");
+  const doc=docs.get("xl/worksheets/sheet"+(i+1)+".xml");
+  if(!doc||doc.querySelector("f"))throw Error("Keep the original sheets and paste values only, without formulas.");
+  const rows=Array.from(doc.querySelectorAll("sheetData > row"));
+  if(rows.length>15001)throw Error("Split this workbook into smaller files.");
+  return rows.map(row=>{
+   const cells:string[]=[];
+   for(const cell of Array.from(row.querySelectorAll("c"))){
+    const ref=cell.getAttribute("r")?.match(/^([A-Z]{1,2})\d+$/)?.[1];
+    if(!ref)throw Error("Invalid cell reference.");
+    const col=Array.from(ref).reduce((a,c)=>a*26+c.charCodeAt(0)-64,0)-1;
+    if(col>100)throw Error("Too many columns.");
+    const t=cell.getAttribute("t"),v=cell.querySelector("v")?.textContent??"";
+    if(t==="e"||t==="s"&&values[Number(v)]===undefined)throw Error("Correct Excel cell errors before import.");
+    cells[col]=t==="s"?values[Number(v)]:t==="inlineStr"?cell.querySelector("is")?.textContent??"":v;
+   }
+   return cells;
+  }).filter(row=>row.some(Boolean));
+ });
+}
 type PaidWorkspace={id:string;subdomain:string;businessName:string;environment:"sandbox"|"paypal_sandbox"|"live"|"trial"};
 function emptyFields(m:Module):Fields{return Object.fromEntries(m.fields.map(f=>[f.key,f.kind==="select"&&f.required?f.key==="currency"?"INR":f.options[0]??"": ""]))}
 export default function TrialWorkspace({module:m,workspace,profile={},initialRows=[]}:{profile?:Fields;module:Module;workspace?:PaidWorkspace;initialRows?:Row[]}){
@@ -29,6 +93,37 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
  const [notice,setNotice]=useState("");
  const [busy,setBusy]=useState(false);
  useEffect(()=>{if(live)return;const samples=sampleRows(m);setRows(samples);if(samples[0]){setEditing(samples[0].id);setData(samples[0].data);setStatus(samples[0].status);}},[m,live]);
+ const [drafts,setDrafts]=useState<Fields[]>([]),[choice,pick]=useState(0),[problem,report]=useState("");
+ async function importBook(file:File){
+  setBusy(true);report("");setDrafts([]);pick(0);
+  try{
+   const [records,...tabs]=await readTables(file);
+   const lines=m.fields.filter(f=>lineSchemaFor(m.id,f.key));
+   const simple=m.fields.filter(f=>f.kind!=="logo"&&!lines.includes(f));
+   if(records.length<2||records.length>501||lines.length!==tabs.length||JSON.stringify(records[0])!==JSON.stringify(["Record ID","Status",...simple.map(f=>f.label)]))throw Error("Use this product’s original headers and 1–500 records.");
+   const ids=new Set(records.slice(1).map(r=>r[0]));
+   if(ids.size!==records.length-1||Array.from(ids).some(id=>!id?.trim()))throw Error("Give each record a unique Record ID to match its lines.");
+   const groups=lines.map((f,i)=>{
+    const schema=lineSchemaFor(m.id,f.key)!;
+    const [header,...values]=tabs[i];
+    if(!header||header[0]!=="Record ID"||JSON.stringify(header.slice(2))!==JSON.stringify(schema.columns))throw Error("Restore the original "+f.label+" headings.");
+    const grouped=new Map<string,string[][]>();
+    for(const row of values){
+     if(!ids.has(row[0])||row.length>header.length)throw Error("Check the Record ID and columns in "+f.label+".");
+     const rows=grouped.get(row[0])??[];
+     rows.push(schema.columns.map((_,j)=>row[j+2]??""));grouped.set(row[0],rows);
+    }
+    return grouped;
+   });
+   setDrafts(records.slice(1).map(r=>{
+    if(r.length>records[0].length)throw Error("Remove extra columns before importing.");
+    const fields=defaults();
+    simple.forEach((f,i)=>{fields[f.key]=r[i+2]??""});
+    lines.forEach((f,i)=>{fields[f.key]=encodeRows(groups[i].get(r[0])??[])});
+    return fields;
+   }));
+  }catch(e){report(e instanceof Error?e.message:"Unable to read workbook.")}finally{setBusy(false)}
+ }
  function change(key:string,value:string){setData(prev=>({...prev,[key]:value}));setResult(null);setError("");setNotice("");}
  function clear(){setEditing(null);setData(live?defaults():example(m));setStatus(m.statuses[0]);setResult(null);setError("");setNotice("");}
  async function checked(save:boolean){if(busy)return;try{
@@ -61,6 +156,17 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
   <div className={s.heading}><div><span className={s.tag}>{m.group} / {live?"My workspace":"Interactive sample"}</span><h1>{m.name}</h1><p>{workspace?workspace.businessName+" · "+m.description:m.description}</p></div><button onClick={download} disabled={!rows.length} className={s.secondary}><Download size={16}/> Export Excel workbook</button></div>
   <aside className={s.notice}><div><strong>{workspace?(workspace.environment==="sandbox"?"Simulator QA workspace":workspace.environment==="paypal_sandbox"?"Verified PayPal sandbox workspace":workspace.environment==="trial"?"14-day trial · see dashboard for expiry":"Active subscription"):"Sample workspace"}</strong><span>{workspace?(workspace.environment==="sandbox"?"Existing simulator only. No PayPal payment or entitlement is implied. Use fictional QA data.":workspace.environment==="paypal_sandbox"?"Records are saved to your verified private PayPal sandbox workspace. No real payments are collected; use fictional data.":"Your records are saved to your private workspace."):"Use fictional test data only. Demo changes stay in this page session. Subscribe to create a private, persistent workspace."}</span>{workspace&&workspace.environment!=="trial"&&<span className={s.reservedAddress}>{workspace.environment==="live"?"Workspace address: ":"Preview workspace · reserved address: "}{tenantHostname(workspace)}</span>}</div>{!workspace&&<Link className={s.subscribe} href={"/checkout/"+m.slug}>Subscribe to {m.name}<ArrowUpRight size={16}/></Link>}</aside>
   {workspace&&<p><Link href="/dashboard/profile">Edit business profile and tax defaults ↗</Link></p>}
+  <details className={s.card} style={{marginBlock:16}}>
+   <summary style={{cursor:"pointer",fontWeight:650}}>Import from Excel</summary>
+   <p>Choose an exported {m.name} workbook. Keep dates as YYYY-MM-DD text and paste values without formulas. Select one record to review as a new draft. IDs, statuses and saved records stay unchanged.</p>
+   <label>Workbook (.xlsx, up to 8 MB) <input type="file" accept=".xlsx" disabled={busy} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value="";if(file)void importBook(file)}}/></label>
+   {problem&&<p role="alert">{problem}</p>}
+   {drafts.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:12,marginBlock:12}}>
+    <select aria-label="Record to review" style={{maxWidth:"100%"}} value={choice} onChange={e=>pick(Number(e.target.value))}>{drafts.map((r,i)=><option key={i} value={i}>{i+1}. {r[m.summary]?.slice(0,90)||"Record"}</option>)}</select>
+    <button type="button" className={s.secondary} disabled={busy} onClick={()=>{if(!window.confirm("Replace unsaved form entries with this draft? Saved records will stay unchanged."))return;clear();setData(drafts[choice]);setNotice("Review the imported fields and totals, then save as a new record.")}}>Load into form</button>
+    <button type="button" className={s.secondary} onClick={()=>setDrafts([])}>Clear workbook</button>
+   </div>}
+  </details>
   <Reports m={m} profile={profile} rows={rows} workspace={workspace}/>
   <div className={s.layout}><section className={s.card}><div className={s.cardHead}><h2>{editing?(live?"Edit record":"Edit sample record"):(live?"New record":"New sample record")}</h2><button className={s.secondary} onClick={clear} disabled={busy}><Plus size={16}/> New record</button></div>
    <p className={s.guide}>{m.guide}</p><form className={s.form} onSubmit={e=>{e.preventDefault();checked(true);}}>
