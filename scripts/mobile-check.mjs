@@ -1,7 +1,14 @@
-import server from '@sparticuz/chromium'
+
 import {chromium} from 'playwright-core'
 if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='qa/mobile-release-20261229')throw Error('QA preview only')
-const browser=await chromium.launch({args:server.args,executablePath:await server.executablePath(),env:{HOME:'/tmp',TMPDIR:'/tmp',LD_LIBRARY_PATH:process.env.LD_LIBRARY_PATH||''}})
+// Request the package's bundled AL2023 libraries on the Linux build worker.
+const original = process.env.AWS_EXECUTION_ENV
+process.env.AWS_EXECUTION_ENV = 'AWS_Lambda_nodejs22.x'
+const {default:server} = await import('@sparticuz/chromium')
+const executablePath = await server.executablePath()
+if (original === undefined) delete process.env.AWS_EXECUTION_ENV
+else process.env.AWS_EXECUTION_ENV = original
+const browser=await chromium.launch({args:server.args,executablePath,env:{HOME:'/tmp',TMPDIR:'/tmp',LD_LIBRARY_PATH:'/tmp/al2023/lib:'+ (process.env.LD_LIBRARY_PATH||'/usr/lib64')}})
 let failures=0
 try{
 const page=await browser.newPage({isMobile:true,hasTouch:true})
