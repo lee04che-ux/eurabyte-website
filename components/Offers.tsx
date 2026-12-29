@@ -1,17 +1,32 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {products} from "@/lib/products";
 import {formatAmount} from "@/lib/subscriptions";
 import {supabaseBrowser} from "@/lib/supabaseBrowser";
 type Offer={sku:string;tier:string;currency:string;monthly:number;annual:number};
 export default function Offers({rows,signed}:{rows:Offer[];signed:boolean}){
  const [currency,set]=useState("INR"),[annual,toggle]=useState(false),[msg,say]=useState("");
+ const [chosen,choose]=useState<string[]>([]),[busy,lock]=useState(false);
+ useEffect(()=>{try{
+ const draft=JSON.parse(sessionStorage.getItem("eb-offer")||"null");
+ if(draft&&rows.some(r=>r.currency===draft.currency&&r.sku===draft.sku)){
+ set(draft.currency);toggle(draft.annual===true);
+ if(Array.isArray(draft.chosen))choose(products.filter(p=>draft.chosen.includes(p.slug)).slice(0,5).map(p=>p.slug));
+ say("Review your "+draft.sku+" selection below and press Request to confirm.");
+ sessionStorage.removeItem("eb-offer");
+ }
+ }catch{}},[rows]);
  const term=annual?"annual":"monthly";
  async function ask(sku:string){
- if(!signed){location.assign("/login?next=/pricing");return}
- say("Saving request…");
- const {error}=await supabaseBrowser().from("eb_requests").insert({sku,currency,term});
- say(error&&error.code!=="23505"?"Could not save your request. Please try again.":"Request saved for "+sku+" · "+term+" · "+currency+". No charge or subscription has been created.");
+ if(busy)return;
+ if(!signed){try{sessionStorage.setItem("eb-offer",JSON.stringify({sku,currency,annual,chosen}))}catch{}location.assign("/login?next=/pricing");return}
+ lock(true);try{say("Saving request…");
+ const db=supabaseBrowser();
+ let {error}=await db.from("eb_requests").insert({sku,currency,term,...(sku==="business"?{requested_products:chosen}:{})});
+ if(error?.code==="23505"&&sku==="business"){
+ ({error}=await db.from("eb_requests").update({requested_products:chosen}).match({sku,currency,term}).select("sku").single());
+ }
+ say(error&&error.code!=="23505"?"Could not save your request. Please try again.":"Request saved for "+sku+" · "+term+" · "+currency+". No charge or subscription has been created.");}catch{say("Unable to confirm. Please try again.")}finally{lock(false)}
  }
  return <section><div style={{display:"flex",flexWrap:"wrap",gap:16,alignItems:"center",marginBlock:24}}>
  <label>Currency <select style={{padding:10}} value={currency} onChange={e=>set(e.target.value)}>{Array.from(new Set(rows.map(r=>r.currency))).sort().map(c=><option key={c}>{c}</option>)}</select></label>
@@ -23,6 +38,8 @@ export default function Offers({rows,signed}:{rows:Offer[];signed:boolean}){
  const list=rows.filter(x=>x.currency===currency&&x.tier===t),r=list[0];
  return <article key={t} style={{background:t==="Standard"?"#e2f4ed":"#f4f5f7",borderRadius:18,padding:24,lineHeight:1.65,color:"#122b35"}}>
  <h2>{t}</h2><strong style={{fontSize:26}}>{r?formatAmount(r[term],currency):"Custom"}</strong>{r&&(annual?" / year":" / month")}
- {list.length>1?<>{list.map(o=><div style={{borderTop:"1px solid #c9d6d6",paddingBlock:9}} key={o.sku}><a href={"/checkout/"+o.sku}>{products.find(p=>p.slug===o.sku)?.name} ↗</a> <button style={{float:"right",cursor:"pointer",padding:4}} onClick={()=>ask(o.sku)}>Request {term}</button></div>)}</>:r?<><p>{t==="Business"?"Discuss your product selection before ordering.":"Includes all 23 products."}</p><button style={{padding:10,cursor:"pointer"}} onClick={()=>ask(r.sku)}>Request {term}</button></>:<p><a href="/contact">Discuss your requirements ↗</a></p>}
+ {list.length>1?<>{list.map(o=><div style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"center",borderTop:"1px solid #c9d6d6",paddingBlock:9}} key={o.sku}><a href={"/checkout/"+o.sku}>{products.find(p=>p.slug===o.sku)?.name} ↗</a> <button style={{float:"right",cursor:"pointer",padding:4}} onClick={()=>ask(o.sku)}>Request {term}</button></div>)}</>:r?<><p>{t==="Business"?"Select five preferred products for review. We’ll confirm availability before billing.":"Includes all 23 products."}</p>{t==="Business"&&<fieldset style={{marginBlock:14}}><legend>{chosen.length} of 5 selected</legend>
+ <div style={{maxHeight:260,overflowY:"auto"}}>{products.map(p=><label key={p.slug} style={{display:"block",paddingBlock:7}}><input type="checkbox" checked={chosen.includes(p.slug)} disabled={busy||chosen.length===5&&!chosen.includes(p.slug)} onChange={e=>choose(e.target.checked?[...chosen,p.slug]:chosen.filter(x=>x!==p.slug))}/> {p.name}</label>)}</div></fieldset>}
+ <button disabled={busy||t==="Business"&&chosen.length!==5} style={{padding:10,cursor:"pointer",border:"1px solid",borderRadius:10}} onClick={()=>ask(r.sku)}>Request {term}</button></>:<p><a href="/contact">Discuss your requirements ↗</a></p>}
  </article>})}</div></section>
 }
