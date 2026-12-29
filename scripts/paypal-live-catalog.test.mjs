@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {prepareLiveCatalog} from "./paypal-live-catalog.mjs";
-const env={VERCEL_ENV:"production",VERCEL_GIT_COMMIT_REF:"integration/paypal-billing-preflight",PAYPAL_MODE:"live",PAYPAL_LIVE_CATALOG_PREPARE:"orderflow-eur-4900-v1",PAYPAL_CLIENT_ID:"mock-id",PAYPAL_CLIENT_SECRET:"mock-secret",NEXT_PUBLIC_SUPABASE_URL:"https://xcbxtyouiyswewvxpvgn.supabase.co",NEXT_PUBLIC_SUPABASE_ANON_KEY:"mock-anon"};
+const env={VERCEL_ENV:"production",VERCEL_GIT_COMMIT_REF:"integration/paypal-billing-preflight",PAYPAL_MODE:"live",PAYPAL_LIVE_CATALOG_PREPARE:"orderflow-eur-4900-v1",PAYPAL_CLIENT_ID:"mock-id",PAYPAL_CLIENT_SECRET:"mock-secret",PAYPAL_LIVE_CATALOG_PRICE_SNAPSHOT:"orderflow:EUR:4900:active"};
 const product={id:"PROD-EURABYTEORDERFLOW",name:"EURABYTE OrderFlow",type:"SERVICE"};
 const plan={id:"P-MOCKPLAN",product_id:product.id,name:"EURABYTE OrderFlow EUR 49.00 monthly",status:"CREATED",billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",total_cycles:0,pricing_scheme:{fixed_price:{currency_code:"EUR",value:"49.00"}}}],payment_preferences:{setup_fee:{value:"0"}}};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json"}});
@@ -28,7 +28,7 @@ const mock=({price=4900,existing=false,active=false}={})=>{
  return {seen,request};
 };
 test("requires exact production-only gate before any API requests",async()=>{const m=mock();await assert.rejects(prepareLiveCatalog({...env,VERCEL_ENV:"preview"},m.request),/GATE_CLOSED/);assert.equal(m.seen.length,0)});
-test("stops before PayPal on catalog price mismatch",async()=>{const m=mock({price:4901});await assert.rejects(prepareLiveCatalog(env,m.request),/PRICE_MISMATCH/);assert.equal(m.seen.length,1)});
+test("stops before PayPal on catalog price mismatch",async()=>{const m=mock({price:4901});await assert.rejects(prepareLiveCatalog({...env,PAYPAL_LIVE_CATALOG_PRICE_SNAPSHOT:"orderflow:EUR:4901:active"},m.request),/PRICE_MISMATCH/);assert.equal(m.seen.length,0)});
 test("creates only inactive catalog resources and verifies exact amount and interval",async()=>{const m=mock();const result=await prepareLiveCatalog(env,m.request);assert.equal(result.status,"CREATED");assert.equal(result.chargeCreated,false);assert.equal(result.checkoutEnabled,false);assert.deepEqual(m.seen.filter(x=>x.method==="POST").map(x=>x.path),["/v1/oauth2/token","/v1/catalogs/products","/v1/billing/plans"])});
 test("rerunning with existing plan performs no catalog writes",async()=>{const m=mock({existing:true});const result=await prepareLiveCatalog(env,m.request);assert.equal(result.createdPlan,false);assert.deepEqual(m.seen.filter(x=>x.method==="POST").map(x=>x.path),["/v1/oauth2/token"])});
 test("refuses already active plan rather than changing its status",async()=>{const m=mock({existing:true,active:true});await assert.rejects(prepareLiveCatalog(env,m.request),/PLAN_MISMATCH_OR_ACTIVE/);assert.deepEqual(m.seen.filter(x=>x.method==="POST").map(x=>x.path),["/v1/oauth2/token"])});
