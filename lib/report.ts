@@ -4,6 +4,8 @@ export type Snapshot={name:string;title:string;color:string;logo:string;lines:st
 export function snapshot(m:Module,r:Row,p:Fields,brand:string):Snapshot{
  const {result,data}=validate(m,r.data,r.status);
  const lines:string[][]=[["Status",r.status],["Record",r.id]];
+ if(data.discountMode===""&&data.discount)lines.push(["Discount method","Percentage"]);
+ if(!data.taxMode&&data.tax)lines.push(["Tax treatment","Exclusive"]);
  if(p.contact)lines.push(["Contact",p.contact]);
  if(!data.sellerAddress&&p.sellerAddress)lines.push(["Address",p.sellerAddress]);
  for(const f of m.fields){

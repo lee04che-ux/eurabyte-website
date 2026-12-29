@@ -1,6 +1,6 @@
 # Live subscription pilot — operational release gate
 
-Initial scope: OrderFlow / EUR 49.00 monthly / Germany. The provider plan and database registry remain inactive until verified checkout acceptance. No charges were made by setup.
+The historical €49 OrderFlow plan is retired for new sales. Do not run provisioning against the historical price. OrderFlow now uses EUR 19 monthly and EUR 182.40 annually. The annual price is request-only until separate yearly provider plans, payment verification and annual entitlement handling have passed testing. The provider plan and database registry remain inactive until verified checkout acceptance. No charges were made by setup.
 
 Production-only secrets: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_LIVE_WRITER_KEY. Never commit values or reuse sandbox secrets. PAYPAL_MODE=live. The database bridge source uses a deployment placeholder; inject only SHA-256 of a generated production writer key when deploying the Supabase Edge Function (the raw key belongs only in Vercel's sensitive environment variable). The function denies access when placeholder is unresolved.
 

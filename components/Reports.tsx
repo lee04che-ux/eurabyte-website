@@ -4,6 +4,7 @@ import {snapshot,pdf,type Snapshot} from "@/lib/report";
 import {supabaseBrowser} from "@/lib/supabaseBrowser";
 import {zip,createWorkbook} from "@/lib/xlsx-export.mjs";
 import type {Fields,Module,Row} from "@/lib/workspace";
+import SummarySchedule from "./SummarySchedule";
 import style from "./Reports.module.css";
 function save(bytes:Uint8Array,name:string,type:string){
  const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer],{type}));link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
@@ -16,7 +17,7 @@ export function Viewer({doc,download=true}:{doc:Snapshot;download?:boolean}){
  {download&&<div className={style.actions}><label><input type="checkbox" checked={letter} onChange={e=>{set(e.target.checked);ready(undefined)}}/> Letter instead of A4</label>
  <button onClick={async()=>{try{const bytes=await pdf(doc,letter);save(bytes,"report.pdf","application/pdf");ready(new File([new Uint8Array(bytes).buffer],"report.pdf",{type:"application/pdf"}))}catch{say("Could not create PDF. Check the logo and try again.")}}}>Download PDF</button>
  {file&&navigator.canShare?.({files:[file]})&&<button onClick={()=>navigator.share({files:[file]}).catch(()=>say("Sharing cancelled."))}>Share PDF</button>}
- <button onClick={()=>window.print()}>Print</button></div>}<p role="status">{msg}</p></section>
+ <button onClick={async()=>{try{const bytes=await pdf(doc,letter);const u=URL.createObjectURL(new Blob([new Uint8Array(bytes).buffer],{type:"application/pdf"}));if(!window.open(u,"_blank"))say("Allow pop-ups or download the PDF to print.");setTimeout(()=>URL.revokeObjectURL(u),120000)}catch{say("Unable to prepare preview.")}}}>Print PDF</button></div>}<p role="status">{msg}</p></section>
 }
 type Doc={id:string;content:Snapshot;created_at:string};
 type Share={token:string;document_id:string;expires:string;download:boolean};
@@ -60,7 +61,7 @@ export default function Reports({m,rows,profile,workspace}:{m:Module;rows:Row[];
  })}>Download {items.length} PDFs as ZIP</button>
  <button disabled={!items.length} onClick={()=>run(async()=>save(createWorkbook([{name:"Reports",rows:[["Document","Field","Value"],...items.flatMap(r=>{const d=make(r);return d.lines.map(pair=>[d.title,...pair])})]}]),m.slug+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))}>Selected Excel</button>
  </div>
- {workspace&&<><h3>Latest 100 archived copies</h3><div className={style.actions}><label>Link lifetime <select value={days} onChange={e=>expire(Number(e.target.value))}>{[1,7,30].map(d=><option key={d} value={d}>{d} days</option>)}</select></label>
+ {workspace&&<><SummarySchedule id={workspace.id}/><h3>Latest 100 archived copies</h3><div className={style.actions}><label>Link lifetime <select value={days} onChange={e=>expire(Number(e.target.value))}>{[1,7,30].map(d=><option key={d} value={d}>{d} days</option>)}</select></label>
  <label><input type="checkbox" checked={allow} onChange={e=>permit(e.target.checked)}/> Show download button</label></div>
  <p>Anyone with the link can read and copy this document until expiry or revocation.</p>
  {docs.map(d=><div key={d.id}><div className={style.actions}>
