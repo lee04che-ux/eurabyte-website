@@ -1,3 +1,4 @@
+import {recordEnquiry} from "@/lib/enquiry-crm.mjs";
 import { NextResponse } from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import { Resend } from "resend";
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     const {data,error}=await db.rpc("submit_website_enquiry",{submission_token:token,enquiry:record});
     if(error?.code==="P0001")return NextResponse.json({error:"Too many enquiries. Try again later."},{status:429});
     if (error) {
-      console.error("Enquiry insert failed", error.message);
+      console.error("Enquiry insert failed", error.code);
       return NextResponse.json({ error: "We couldn't save your enquiry. Please try again later." }, { status: 500 });
     }
 
@@ -33,31 +34,28 @@ export async function POST(req: Request) {
     if (process.env.RESEND_API_KEY && process.env.CONTACT_FROM_EMAIL && process.env.CONTACT_TO_EMAIL) {
       try {
         const resend = new Resend(process.env.RESEND_API_KEY);
-        await resend.emails.send({
+        const send=async(payload:Parameters<typeof resend.emails.send>[0])=>{const result=await resend.emails.send(payload);if(result.error)throw Error("EMAIL_FAILED")};
+        await send({
           from: process.env.CONTACT_FROM_EMAIL,
           to: process.env.CONTACT_TO_EMAIL,
           replyTo: email,
           subject: `New EURABYTE project enquiry — ${name}`,
-          text: `New website enquiry\n\nName: ${name}\nEmail: ${email}\nCompany: ${company || "-"}\nCountry: ${country}\nService: ${service}\nBudget: ${budget || "-"}\nTimeline: ${timeline || "-"}\n\nProject details:\n${details}\n\nEnquiry ID: ${data.id}`
+          text: `New website enquiry\n\nName: ${name}\nEmail: ${email}\nCompany: ${company || "-"}\nCountry: ${country}\nService: ${service}\nBudget: ${budget || "-"}\nTimeline: ${timeline || "-"}\n\nProject details:\n${details}\n\nEnquiry ID: ${data}`
         });
-        await resend.emails.send({
+        await send({
           from: process.env.CONTACT_FROM_EMAIL,
           to: email,
           subject: "We received your EURABYTE enquiry",
           text: `Hi ${name},\n\nThank you for contacting EURABYTE. We've received your project enquiry and will review the details. We'll get back to you soon.\n\nEURABYTE\nhttps://eurabyte.com`
         });
-      } catch (mailError) { console.error("Email notification failed", mailError); }
+      } catch { console.error("Email notification failed",data); }
     }
 
     // Optional HubSpot sync. Failure does not discard the saved enquiry.
     if (process.env.HUBSPOT_ACCESS_TOKEN) {
       try {
-        await fetch("https://api.hubapi.com/crm/v3/objects/contacts", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${process.env.HUBSPOT_ACCESS_TOKEN}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ properties: { email, firstname: name, company: company || "", country, lifecyclestage: "lead" } })
-        });
-      } catch (crmError) { console.error("HubSpot sync failed", crmError); }
+        await recordEnquiry(process.env.HUBSPOT_ACCESS_TOKEN,record,data);
+      } catch (e) { const reason=e instanceof Error&&/^(TASK|CONTACT)_\d{3}$/.test(e.message)?e.message:"CRM_UNAVAILABLE";console.error("Enquiry sync incomplete",data,reason); }
     }
 
     return NextResponse.json({ ok: true, id: data });
