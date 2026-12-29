@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import {createClient} from "@supabase/supabase-js";
 import { Resend } from "resend";
 
 export const runtime = "nodejs";
@@ -17,11 +17,13 @@ export async function POST(req: Request) {
     if (String(details).length > 8000 || String(name).length > 150) {
       return NextResponse.json({ error: "Some submitted fields are too long." }, { status: 400 });
     }
-    const db = supabaseAdmin();
-    if (!db) return NextResponse.json({ error: "The enquiry service is not configured yet. Please email hello@eurabyte.com." }, { status: 503 });
+    const token=process.env.ENQUIRY_SUBMISSION_TOKEN;
+    const db=token&&process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,{auth:{persistSession:false}}):null;
+    if (!db) return NextResponse.json({ error: "The enquiry service is not configured yet. Please email contactus@eurabyte.com." }, { status: 503 });
 
     const record = { name, email, company: company || null, country, service, budget: budget || null, timeline: timeline || null, details, status: "new", source: "website", consent_at: new Date().toISOString() };
-    const { data, error } = await db.from("enquiries").insert(record).select("id").single();
+    const {data,error}=await db.rpc("submit_website_enquiry",{submission_token:token,enquiry:record});
+    if(error?.code==="P0001")return NextResponse.json({error:"Too many enquiries. Try again later."},{status:429});
     if (error) {
       console.error("Enquiry insert failed", error.message);
       return NextResponse.json({ error: "We couldn't save your enquiry. Please try again later." }, { status: 500 });
@@ -58,7 +60,7 @@ export async function POST(req: Request) {
       } catch (crmError) { console.error("HubSpot sync failed", crmError); }
     }
 
-    return NextResponse.json({ ok: true, id: data.id });
+    return NextResponse.json({ ok: true, id: data });
   } catch {
     return NextResponse.json({ error: "Invalid request. Please try again." }, { status: 400 });
   }

@@ -73,5 +73,5 @@ export default function Reports({m,rows,profile,workspace}:{m:Module;rows:Row[];
  <a rel="noreferrer" target="_blank" href={"https://wa.me/?text="+encodeURIComponent(url(l))}>WhatsApp</a>
  <button onClick={()=>run(async()=>{const {error}=await supabaseBrowser().from("eb_links").delete().eq("token",l.token);if(error)throw Error("Revocation failed.");await reload();say("Revoked.")})}>Revoke</button></div>)}</div>)}</>}
  </fieldset><p role="status">{busy?"Working…":msg}</p>
- {view&&<><button onClick={()=>preview(undefined)}>Close preview</button><Viewer key={JSON.stringify(view.lines).slice(0,200)+view.title} doc={view}/></>}</details>
+ {view&&<><button onClick={()=>preview(undefined)}>Close preview</button><Viewer key={JSON.stringify(view)} doc={view}/></>}</details>
 }
