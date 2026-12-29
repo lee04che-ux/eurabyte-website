@@ -8,7 +8,7 @@ export function configuration(env=process.env){
   if(env.VERCEL_ENV==="preview"&&mode!=="sandbox") throw Error("Preview requires sandbox mode.");
   if(mode==="live"&&env.VERCEL_ENV!=="production"&&env.PAYPAL_ALLOW_LIVE_PREFLIGHT!=="true") throw Error("Live preflight outside production is disabled.");
   if(!env.PAYPAL_CLIENT_ID?.trim()||!env.PAYPAL_CLIENT_SECRET?.trim()) throw Error("PayPal credentials are missing.");
-  return {mode,base:host[mode],client:env.PAYPAL_CLIENT_ID.trim(),secret:env.PAYPAL_CLIENT_SECRET.trim(),webhookId:env.PAYPAL_WEBHOOK_ID?.trim()};
+  return {mode,base:host[mode],client:env.PAYPAL_CLIENT_ID.trim(),secret:env.PAYPAL_CLIENT_SECRET.trim(),webhookId:(mode==="live"?env.PAYPAL_LIVE_WEBHOOK_ID:env.PAYPAL_WEBHOOK_ID)?.trim()};
 }
 export async function preflight(env=process.env, request=fetch){
   const c=configuration(env);
@@ -30,7 +30,7 @@ export async function preflight(env=process.env, request=fetch){
   const webhook=Array.isArray(hooks.webhooks)&&c.webhookId?hooks.webhooks.find(h=>h.id===c.webhookId):undefined;
   const expectedEvents=["PAYMENT.SALE.COMPLETED","PAYMENT.SALE.REFUNDED","PAYMENT.SALE.REVERSED","BILLING.SUBSCRIPTION.ACTIVATED","BILLING.SUBSCRIPTION.CANCELLED","BILLING.SUBSCRIPTION.SUSPENDED","BILLING.SUBSCRIPTION.EXPIRED","BILLING.SUBSCRIPTION.PAYMENT.FAILED"];
   const events=new Set(Array.isArray(webhook?.event_types)?webhook.event_types.map(e=>e.name):[]);
-  return {mode:c.mode,authenticated:true,billingPlanReadAccess:true,planCount:typeof plans.total_items==="number"?plans.total_items:null,webhookReadAccess:true,configuredWebhookFound:!!webhook,missingWebhookEvents:expectedEvents.filter(e=>!events.has(e)&&!events.has("*")),checkoutEnabled:false};
+  return {mode:c.mode,authenticated:true,billingPlanReadAccess:true,planCount:typeof plans.total_items==="number"?plans.total_items:null,webhookReadAccess:true,configuredWebhookFound:!!webhook,configuredWebhookUrlMatches:c.mode==="live"?webhook?.url==="https://live-webhook.apps.eurabyte.com/api/paypal/live-webhook":null,missingWebhookEvents:expectedEvents.filter(e=>!events.has(e)&&!events.has("*")),checkoutEnabled:false};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{console.log(JSON.stringify(await preflight(),null,2));}
