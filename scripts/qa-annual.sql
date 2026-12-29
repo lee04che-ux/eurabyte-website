@@ -1,0 +1,12 @@
+begin;
+insert into auth.users(id,email_confirmed_at,is_anonymous) values ('00000000-0000-4000-b000-000000001234',now(),false);
+set local role authenticated;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-b000-000000001234","is_anonymous":false,"role":"authenticated"}';
+insert into public.eb_trials(slug,business) values ('orderflow','QA');
+reset role;
+insert into public.paypal_plan_registry(environment,product_slug,currency,amount_minor,provider_plan_id,active,billing_term) values ('live','orderflow','EUR',18240,'P-TESTANNUAL0001',false,'annual');
+insert into public.paypal_checkout_intents(environment,user_id,product_slug,country,currency,amount_minor,provider_plan_id,business_name,state,subscription_id) values('live','00000000-0000-4000-b000-000000001234','orderflow','DE','EUR',18240,'P-TESTANNUAL0001','QA','awaiting_approval','I-QATEST00001');
+set local role service_role;
+select public.paypal_live_apply_event('QA-EVENT-1','PAYMENT.SALE.COMPLETED','I-QATEST00001','TEST-SALE-001',now(),now(),now()+interval '1 year','EUR',18240);
+select plan_key,amount_minor from public.product_workspaces where user_id='00000000-0000-4000-b000-000000001234' and environment='live';
+rollback;

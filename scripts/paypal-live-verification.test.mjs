@@ -13,3 +13,14 @@ test("catalog plan must be active, private-price matched, monthly, one cycle wit
 test("only approved HTTPS live PayPal subscription destination accepted",()=>{assert.ok(verifiedLiveApprovalUrl("https://www.paypal.com/webapps/billing/subscriptions?ba_token=TEST"));for(const x of ["https://www.sandbox.paypal.com/webapps/billing/subscriptions","https://www.paypal.com.evil.test/webapps/billing/subscriptions","https://evil.test@www.paypal.com/webapps/billing/subscriptions","http://www.paypal.com/webapps/billing/subscriptions","https://www.paypal.com/signin","https://www.paypal.com:8443/webapps/billing/subscriptions"])assert.equal(verifiedLiveApprovalUrl(x),null)});
 
 test("global live payment verification uses exact price for USD, GBP, CAD and JPY",()=>{for(const [country,currency,value,minor] of [["US","USD","49.00",4900],["GB","GBP","39.00",3900],["CA","CAD","69.00",6900],["JP","JPY","7500",7500]]){const f=fixture(),money={currency_code:currency,value};Object.assign(f.intent,{country,currency,amount_minor:minor});Object.assign(f.registry,{currency,amount_minor:minor});f.detail.billing_info.last_payment.amount=money;f.transactions[0].amount_with_breakdown.gross_amount=money;f.plan.billing_cycles[0].pricing_scheme.fixed_price=money;assert.equal(validateLivePlan(f.plan,f.registry),true);assert.equal(verifiedLivePayment(f)?.amountMinor,minor);f.transactions[0].amount_with_breakdown.gross_amount={...money,value:currency==="JPY"?"7500.01":"0.01"};assert.equal(verifiedLivePayment(f),null);}});
+
+test("annual plan requires annual interval and matching paid term",()=>{
+ const f=fixture();f.registry.billing_term="annual";
+ assert.equal(validateLivePlan(f.plan,f.registry),false);
+ f.plan.billing_cycles[0].frequency.interval_unit="YEAR";
+ assert.equal(validateLivePlan(f.plan,f.registry),true);
+ assert.equal(verifiedLivePayment(f),null);
+ f.detail.billing_info.next_billing_time="2027-12-29T11:50:00Z";
+ assert.equal(verifiedLivePayment(f)?.payment,"SALE-00001");
+ f.registry.billing_term="monthly";assert.equal(verifiedLivePayment(f),null)
+});

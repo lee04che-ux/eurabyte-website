@@ -23,7 +23,7 @@ Deno.serve(async req=>{
  if(!p||typeof p!=="object")return reply({error:"Invalid request"},400);
  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
  const registry=async (i:{product_slug:string,currency:string,amount_minor:number,provider_plan_id?:string})=>{
-  let q=db.from("paypal_plan_registry").select("environment,product_slug,currency,amount_minor,provider_plan_id,active").eq("environment","live").eq("product_slug",i.product_slug).eq("currency",i.currency).eq("amount_minor",i.amount_minor);
+  let q=db.from("paypal_plan_registry").select("environment,product_slug,currency,amount_minor,provider_plan_id,active,billing_term").eq("environment","live").eq("product_slug",i.product_slug).eq("currency",i.currency).eq("amount_minor",i.amount_minor);
   if(i.provider_plan_id)q=q.eq("provider_plan_id",i.provider_plan_id);
   return q.maybeSingle();
  };
@@ -63,9 +63,14 @@ Deno.serve(async req=>{
  if(productError||!validProduct)return reply({error:"Product unavailable"},404);
  const options=async()=>{
   const {data:prices,error:pe}=await db.from("product_prices").select("currency,amount_minor").eq("product_slug",product).eq("active",true);
-  const {data:plans,error:re}=await db.from("paypal_plan_registry").select("currency,amount_minor,provider_plan_id").eq("environment","live").eq("product_slug",product).eq("active",true);
+  const {data:plans,error:re}=await db.from("paypal_plan_registry").select("currency,amount_minor,provider_plan_id,billing_term").eq("environment","live").eq("product_slug",product).eq("active",true);
   if(pe||re)throw Error("Catalog unavailable");
-  return (prices??[]).filter(x=>paypalCurrencyAllowed(x.currency)&&Number.isSafeInteger(x.amount_minor)&&x.amount_minor>0&&(plans??[]).some(y=>y.currency===x.currency&&y.amount_minor===x.amount_minor));
+  return (plans??[]).flatMap(y=>{
+   const price=prices?.find(x=>x.currency===y.currency);
+   if(!price||!paypalCurrencyAllowed(y.currency)||!Number.isSafeInteger(price.amount_minor)||price.amount_minor<=0)return [];
+   const expected=y.billing_term==="annual"?Math.round(price.amount_minor*48/5):price.amount_minor;
+   return expected===y.amount_minor?[{currency:y.currency,amount_minor:expected,billing_term:y.billing_term}]:[];
+  });
  };
  const latest=async()=>db.from("paypal_checkout_intents").select(fields).eq("environment","live").eq("user_id",owner).eq("product_slug",product).in("state",open).maybeSingle();
  const workspace=async()=>db.from("product_workspaces").select("subdomain,status,period_end,payment_ref").eq("environment","live").eq("user_id",owner).eq("product_slug",product).maybeSingle();
@@ -80,9 +85,9 @@ Deno.serve(async req=>{
  if(p.action==="plan"||p.action==="reserve"){
   if(!paypalMarketAllowed(p.country)||!paypalCurrencyAllowed(p.currency))return reply({error:"This billing market or currency is not enabled"},403);
   const {data:current,error:err}=await db.from("product_prices").select("amount_minor,active").eq("product_slug",product).eq("currency",p.currency).maybeSingle();
-  if(err||!current||current.active!==true||!Number.isSafeInteger(current.amount_minor)||current.amount_minor!==p.amountMinor)return reply({error:"Price changed or is unavailable"},409);
-  const price={product_slug:product,currency:p.currency,amount_minor:current.amount_minor,country:p.country};
-  const {data:r,error}=await registry(price);if(error||!r||r.active!==true)return reply({error:"Live plan is not open for checkout"},409);
+  if(err||!current||current.active!==true||!Number.isSafeInteger(current.amount_minor)||!["annual","monthly"].includes(p.term)||(p.term==="annual"?Math.round(current.amount_minor*48/5):current.amount_minor)!==p.amountMinor)return reply({error:"Price changed or is unavailable"},409);
+  const price={product_slug:product,currency:p.currency,amount_minor:p.amountMinor,country:p.country};
+  const {data:r,error}=await registry(price);if(error||!r||r.billing_term!==p.term||r.active!==true)return reply({error:"Live plan is not open for checkout"},409);
   if(p.action==="plan")return reply({registry:r});
   if(typeof p.businessName!=="string"||p.businessName.trim().length<2||p.businessName.trim().length>80||p.confirm!==true||p.providerPlanId!==r.provider_plan_id)return reply({error:"Invalid checkout confirmation"},400);
   const {data:i,error:e}=await latest();if(e)return reply({error:"Intent unavailable"},503);if(i)return reply({intent:i,created:false});

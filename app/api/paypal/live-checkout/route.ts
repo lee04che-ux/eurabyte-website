@@ -7,7 +7,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(body:object,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 type Intent={id:string;product_slug:string;environment:string;state:string;subscription_id:string|null;provider_plan_id:string;approval_url:string|null;currency:string;amount_minor:number;country:string};
-type CatalogOption={currency:string;amount_minor:number};
+type CatalogOption={billing_term:"monthly"|"annual";currency:string;amount_minor:number};
 type Status={intent:Intent|null;workspacePath?:string|null;workspaceActive?:boolean;options?:CatalogOption[]};
 async function status(data:Status,allowStart:boolean,token?:string){
  const i=data.intent;
@@ -47,12 +47,12 @@ export async function POST(req:Request){
    await liveProvider(token,"/v1/billing/subscriptions/"+i.subscription_id+"/cancel",{reason:"Customer requested cancellation via EURABYTE"});
    return reply({state:"CANCELLATION_PENDING",renewalStopped:true,canStart:false,workspacePath:before.workspacePath??null});
   }
-  if(!paypalMarketAllowed(input.country)||!paypalCurrencyAllowed(input.currency)||!Number.isSafeInteger(input.amountMinor)||input.amountMinor<=0||typeof input.businessName!=="string"||input.businessName.trim().length<2||input.businessName.trim().length>80||input.confirm!==true)return reply({error:"Confirm the eligible billing country, currency, displayed amount and workspace name"},400);
-  const {registry}=await liveWriter({action:"plan",product:slug,country:input.country,currency:input.currency,amountMinor:input.amountMinor},jwt);
-  if(!registry||registry.product_slug!==slug||registry.currency!==input.currency||registry.amount_minor!==input.amountMinor)return reply({error:"Price unavailable"},409);
+  if(!["monthly","annual"].includes(input.term)||!paypalMarketAllowed(input.country)||!paypalCurrencyAllowed(input.currency)||!Number.isSafeInteger(input.amountMinor)||input.amountMinor<=0||typeof input.businessName!=="string"||input.businessName.trim().length<2||input.businessName.trim().length>80||input.confirm!==true)return reply({error:"Confirm the eligible billing country, currency, displayed amount and workspace name"},400);
+  const {registry}=await liveWriter({action:"plan",product:slug,country:input.country,currency:input.currency,term:input.term,amountMinor:input.amountMinor},jwt);
+  if(!registry||registry.billing_term!==input.term||registry.product_slug!==slug||registry.currency!==input.currency||registry.amount_minor!==input.amountMinor)return reply({error:"Price unavailable"},409);
   const token=await liveToken(),plan=await liveProvider(token,"/v1/billing/plans/"+registry.provider_plan_id);
   if(!validateLivePlan(plan,registry))return reply({error:"Billing plan does not match displayed price"},409);
-  const reserved=await liveWriter({action:"reserve",product:slug,country:input.country,currency:input.currency,amountMinor:input.amountMinor,businessName:input.businessName.trim(),confirm:true,providerPlanId:registry.provider_plan_id},jwt);
+  const reserved=await liveWriter({action:"reserve",product:slug,country:input.country,currency:input.currency,term:input.term,amountMinor:input.amountMinor,businessName:input.businessName.trim(),confirm:true,providerPlanId:registry.provider_plan_id},jwt);
   if(reserved.created!==true)return await status(await liveWriter({action:"status",product:slug},jwt),allowStart,token);
   const i:Intent=reserved.intent;
   if(!i||i.environment!=="live"||i.state!=="creating"||i.subscription_id||i.product_slug!==slug||i.currency!==registry.currency||i.amount_minor!==registry.amount_minor||i.country!==input.country||i.provider_plan_id!==registry.provider_plan_id)return reply({error:"Intent mismatch; reconciliation required"},409);
