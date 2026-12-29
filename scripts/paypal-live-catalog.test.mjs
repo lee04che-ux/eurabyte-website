@@ -16,7 +16,7 @@ const mock=({price=4900,existing=false,active=false}={})=>{
   if(u.pathname==="/v1/catalogs/products/"+product.id)return hasProduct?json(product):json({},404);
   if(u.pathname==="/v1/catalogs/products"){
    if(method==="GET")return json({products:hasProduct?[product]:[]});
-   assert.equal(body.id,product.id);hasProduct=true;return json(product,201);
+   assert.equal(body.id,undefined);assert.equal(body.name,product.name);hasProduct=true;return json(product,201);
   }
   if(u.pathname==="/v1/billing/plans"){
    if(method==="GET")return json({plans:hasPlan?[plan]:[]});
