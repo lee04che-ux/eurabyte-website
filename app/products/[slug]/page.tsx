@@ -6,6 +6,17 @@ import Footer from "@/components/Footer";
 import {products} from "@/lib/products";
 import {ArrowUpRight,ArrowLeft,CheckCircle2} from "lucide-react";
 import s from "./detail.module.css";
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
+  const {slug}=await params;
+  const product=products.find(item=>item.slug===slug);
+  if(!product) notFound();
+  const title=product.name+" – "+product.title;
+  const url="https://eurabyte.com/products/"+product.slug;
+  const description=product.description+" Designed for "+product.audience.toLowerCase()+".";
+  return {title,description,alternates:{canonical:url},
+    openGraph:{title,description,url,type:"website" as const,siteName:"EURABYTE"},
+    twitter:{card:"summary" as const,title,description}};
+}
 export function generateStaticParams(){return products.map(p=>({slug:p.slug}))}
 export default async function Detail({params}:{params:Promise<{slug:string}>}){
 const {slug}=await params;const p=products.find(x=>x.slug===slug);if(!p)notFound();
