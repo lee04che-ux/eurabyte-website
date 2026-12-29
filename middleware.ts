@@ -6,6 +6,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function middleware(request: NextRequest) {
   const path=request.nextUrl.pathname;
+  // Dedicated payment receiver is not a customer tenant or authentication origin.
+  if((request.headers.get("host")||request.nextUrl.hostname).toLowerCase()==="live-webhook.apps.eurabyte.com"){
+    if(process.env.VERCEL_ENV==="production"&&path==="/api/paypal/live-webhook"&&(request.method==="GET"||request.method==="POST"))return NextResponse.next();
+    return new NextResponse("Not found",{status:404,headers:{"Cache-Control":"no-store"}});
+  }
   if(path==="/api/paypal/sandbox-webhook"&&process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="integration/paypal-billing-preflight")return NextResponse.next();
   const label=tenantLabel(request.headers,request.nextUrl.hostname);
   const central=centralAuthOrigin();
