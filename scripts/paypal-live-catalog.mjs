@@ -2,7 +2,7 @@
 // payment approvals, orders, charges, entitlements or webhooks.
 import {pathToFileURL} from "node:url";
 import {configuration} from "./paypal-preflight.mjs";
-const PRODUCT_ID="PROD-EURABYTEORDERFLOW";
+const productIdOK=id=>typeof id==="string"&&/^PROD-[A-Z0-9]{17}$/.test(id);
 const PRODUCT_NAME="EURABYTE OrderFlow";
 const PLAN_NAME="EURABYTE OrderFlow EUR 49.00 monthly";
 const GATE="orderflow-eur-4900-v1";
@@ -27,22 +27,28 @@ export async function prepareLiveCatalog(env=process.env,request=fetch){
   if(!r.ok){let codes=[];try{const data=await r.json();codes=[data.name,...(Array.isArray(data.details)?data.details.flatMap(d=>[d.issue,typeof d.field==="string"?d.field.replace(/[^A-Za-z0-9_]/g,"_").toUpperCase():null]):[])].filter(x=>typeof x==="string"&&/^[A-Z0-9_]{1,80}$/.test(x));}catch{}throw Error("PROVIDER_"+(path.startsWith("/v1/catalogs/")?"CATALOG":"BILLING")+"_"+(body?"POST":"GET")+"_"+r.status+"_"+codes.join("_"))}
   return r.json();
  }
- // Fixed product identifier prevents duplicate product creation across retries.
- let product=await call("/v1/catalogs/products/"+PRODUCT_ID,undefined,undefined,true),createdProduct=false;
- if(!product){
-  // Reject a conflicting existing catalog product by name rather than creating another.
-  for(let page=1;page<=10;page++){
-   const list=await call("/v1/catalogs/products?page_size=20&page="+page+"&total_required=true");
-   must(Array.isArray(list.products),"PRODUCT_LIST_INVALID");
-   must(!list.products.some(x=>x.name===PRODUCT_NAME),"PRODUCT_NAME_ALREADY_EXISTS");
-   if(list.products.length<20)break;
-   must(page<10,"PRODUCT_LIST_LIMIT");
-  }
-  const result=await call("/v1/catalogs/products",{id:PRODUCT_ID,name:PRODUCT_NAME,description:"Business purchase-order management software subscription.",type:"SERVICE"},"eurabyte-live-orderflow-product-v1");
-  must(result.id===PRODUCT_ID,"PRODUCT_ID_MISMATCH");
-  product=await call("/v1/catalogs/products/"+PRODUCT_ID);createdProduct=true;
+ // PayPal rejects a merchant-specified PROD-prefixed ID in live mode.
+ // Search all pages by exact name, and use the returned provider-generated ID.
+ // Stable PayPal-Request-Id protects retries if the creation response is lost.
+ let product=null,createdProduct=false,products=[];
+ for(let page=1;page<=10;page++){
+  const list=await call("/v1/catalogs/products?page_size=20&page="+page+"&total_required=true");
+  must(Array.isArray(list.products),"PRODUCT_LIST_INVALID");
+  products.push(...list.products.filter(x=>x.name===PRODUCT_NAME));
+  if(list.products.length<20)break;
+  must(page<10,"PRODUCT_LIST_LIMIT");
  }
- must(product?.id===PRODUCT_ID&&product.name===PRODUCT_NAME&&product.type==="SERVICE","PRODUCT_MISMATCH");
+ must(products.length<=1,"PRODUCT_DUPLICATE");
+ if(products.length===1){
+  must(productIdOK(products[0].id),"PRODUCT_ID_INVALID");
+  product=await call("/v1/catalogs/products/"+products[0].id);
+ }else{
+  const result=await call("/v1/catalogs/products",{name:PRODUCT_NAME,description:"Business purchase-order management software subscription.",type:"SERVICE"},"eurabyte-live-orderflow-product-v2");
+  must(productIdOK(result.id),"PRODUCT_ID_INVALID");
+  product=await call("/v1/catalogs/products/"+result.id);createdProduct=true;
+ }
+ must(productIdOK(product?.id)&&product.name===PRODUCT_NAME&&product.type==="SERVICE","PRODUCT_MISMATCH");
+ const PRODUCT_ID=product.id;
  let plan=null,createdPlan=false,matches=[];
  for(let page=1;page<=10;page++){
   const list=await call("/v1/billing/plans?product_id="+PRODUCT_ID+"&page_size=20&page="+page+"&total_required=true");
