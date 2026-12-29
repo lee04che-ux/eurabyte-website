@@ -13,7 +13,8 @@ let failures=0
 try{
 const page=await browser.newPage({isMobile:true,hasTouch:true})
 await page.route('**/*',r=>{const req=r.request();return req.method()==='GET'&&new URL(req.url()).origin==='https://eurabyte.com'?r.continue():r.abort()})
-for(const path of ['/pricing','/','/products','/products/billingflow','/products/orderflow','/login','/contact','/privacy']){
+const catalog = ["orderflow","quoteflow","payflow","procureflow","leadflow","followflow","reviewflow","retainflow","connectflow","chatflow","bookflow","stockflow","insightflow","teamflow","webcare","socialflow","voiceflow","billingflow","expenseflow","projectflow","assetflow","serviceflow","timeflow"]
+for(const path of ['/pricing','/','/products','/login','/contact','/privacy',...catalog.map(s=>'/products/'+s)]){
  try{
  const res=await page.goto('https://eurabyte.com'+path,{waitUntil:'load',timeout:20000})
  if(!res.ok())throw Error('HTTP '+res.status())
@@ -26,6 +27,7 @@ for(const path of ['/pricing','/','/products','/products/billingflow','/products
  }
  if(path==='/pricing'){
  await page.setViewportSize({width:375,height:812})
+ if(await page.locator('select').first().locator('option').count()!==28)throw Error('Expected 28 currencies')
  await page.getByRole('checkbox',{name:/Annual billing/}).check({timeout:4000})
  await page.getByText(/4,800\.00/).first().waitFor({timeout:3000})
  await page.locator('select').first().selectOption('EUR',{timeout:3000})
