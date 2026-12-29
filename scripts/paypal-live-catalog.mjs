@@ -24,7 +24,7 @@ export async function prepareLiveCatalog(env=process.env,request=fetch){
  async function call(path,body,requestId,allowMissing=false){
   const r=await request(c.base+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,Accept:"application/json",...(body?{"Content-Type":"application/json",Prefer:"return=representation","PayPal-Request-Id":requestId}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(15000)});
   if(allowMissing&&r.status===404)return null;
-  if(!r.ok){let codes=[];try{const data=await r.json();codes=[data.name,...(Array.isArray(data.details)?data.details.map(d=>d.issue):[])].filter(x=>typeof x==="string"&&/^[A-Z0-9_]{1,80}$/.test(x));}catch{}throw Error("PROVIDER_"+(body?"POST":"GET")+"_"+r.status+"_"+codes.join("_"))}
+  if(!r.ok){let codes=[];try{const data=await r.json();codes=[data.name,...(Array.isArray(data.details)?data.details.flatMap(d=>[d.issue,typeof d.field==="string"?d.field.replace(/[^A-Za-z0-9_]/g,"_").toUpperCase():null]):[])].filter(x=>typeof x==="string"&&/^[A-Z0-9_]{1,80}$/.test(x));}catch{}throw Error("PROVIDER_"+(path.startsWith("/v1/catalogs/")?"CATALOG":"BILLING")+"_"+(body?"POST":"GET")+"_"+r.status+"_"+codes.join("_"))}
   return r.json();
  }
  // Fixed product identifier prevents duplicate product creation across retries.
