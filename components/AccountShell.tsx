@@ -11,7 +11,7 @@ export default function AccountShell({current,name,email,children}:{current:Acco
  <aside className={s.sidebar}>
   <Link className={s.accountIdentity} href="/dashboard/profile"><span className={s.avatar}>{(name||email||"C").charAt(0).toUpperCase()}</span><span><strong>{name}</strong><small>{email||"EURABYTE account"}</small></span></Link>
   <nav aria-label="Account navigation" className={s.accountNav}>
-   {accountPages.map(item=>{const Icon=icons[item.id];const active=current===item.id;return <Link key={item.id} href={item.href} className={active?s.navActive:s.navLink} aria-current={active?"page":undefined}><Icon size={18}/><span>{item.label}</span>{active&&<ChevronRight className={s.navChevron} size={15}/>}</Link>})}
+   {accountPages.map(item=>{const Icon=icons[item.id];const active=current===item.id;return <Link key={item.id} aria-label={item.label} data-short={({dashboard:"Home",subscriptions:"Plans",billing:"Billing",applications:"Apps",profile:"Profile"})[item.id]} href={item.href} className={active?s.navActive:s.navLink} aria-current={active?"page":undefined}><Icon size={18}/><span>{item.label}</span>{active&&<ChevronRight className={s.navChevron} size={15}/>}</Link>})}
   </nav>
   <form className={s.logoutForm} action="/auth/logout" method="post"><button type="submit"><LogOut size={17}/> Sign out</button></form>
  </aside>
