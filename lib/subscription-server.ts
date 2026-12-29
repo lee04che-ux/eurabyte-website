@@ -21,7 +21,7 @@ export async function workspacesFor(client:CustomerClient,userId:string){
 }
 export async function workspaceFor(client:CustomerClient,userId:string,subdomain:string,allowPreviewSimulator=false){
  if(!validSubdomain(subdomain))return null;
- const {data,error}=await client.from("product_workspaces").select("*").eq("user_id",userId).in("environment",workspaceAccessEnvironments(process.env,allowPreviewSimulator)).eq("subdomain",subdomain).maybeSingle();
+ const {data,error}=await client.from("product_workspaces").select("*").eq("user_id",userId).in("environment",[...workspaceAccessEnvironments(process.env,allowPreviewSimulator),"trial"]).eq("subdomain",subdomain).maybeSingle();
  if(error)throw Error("Workspace service is temporarily unavailable.");
  return data as Workspace|null;
 }

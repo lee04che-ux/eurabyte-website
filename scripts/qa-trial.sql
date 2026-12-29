@@ -1,0 +1,15 @@
+begin;
+insert into auth.users(id,email_confirmed_at,is_anonymous) values ('00000000-0000-4000-b000-000000001234',now(),false);
+set local role authenticated;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-b000-000000001234","is_anonymous":false,"role":"authenticated"}';
+insert into public.eb_trials(slug,business) values ('orderflow','QA');
+insert into public.eb_requests(sku,currency,term) values ('suite','INR','annual');
+insert into public.eb_profiles(user_id,settings) values(auth.uid(),'{}') on conflict(user_id) do update set settings=excluded.settings;
+insert into public.eb_documents(workspace_id,content) select id,'{}' from public.product_workspaces where environment='trial';
+insert into public.eb_links(document_id,expires,download) select id,now()+interval '1 day',false from public.eb_documents;
+do $$ begin if not exists(select 1 from public.eb_links where public.eb_open_document(token) is not null) then raise exception 'share failed';end if;
+begin insert into public.eb_trials(slug,business) values ('orderflow','QA');raise exception 'repeated trial';exception when unique_violation then null;end;end $$;
+delete from public.eb_links;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-b000-000000001235","is_anonymous":false,"role":"authenticated"}';
+select (select count(*) from public.eb_documents) leaked,(select count(*) from public.product_workspaces) workspaces,(select count(*) from public.eb_trials) trials;
+rollback;

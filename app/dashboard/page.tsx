@@ -14,9 +14,10 @@ export default async function Dashboard(){
  const {client,user,name,email}=await requireAccount("/dashboard");
  let workspaces:Workspace[]=[];let loadFailed=false;
  try{workspaces=await workspacesFor(client,user.id)}catch{loadFailed=true}
+ const {data:trials}=await client.from("product_workspaces").select("*").eq("user_id",user.id).eq("environment","trial");
  const active=workspaces.filter(workspaceActive);
  return <AccountShell current="dashboard" name={name} email={email}>
-  <AccountLegacyRedirect/>
+  <AccountLegacyRedirect/>{!!trials?.length&&<section className={s.panel}><h2>Product trials</h2>{(trials as Workspace[]).map(t=><p key={t.id}><Link href={workspaceActive(t)?workspacePath(t):"/pricing"}>{getProduct(t.product_slug)?.name} · {workspaceActive(t)?"Open trial until "+formatDate(t.period_end):"Trial ended · view plans"} ↗</Link></p>)}</section>}
   <header className={s.pageHead}><div><span className={s.eyebrow}>Your account</span><h1>Dashboard</h1><p>Welcome back, {name}. Pick up where you left off.</p></div><Link className={s.primary} href="/dashboard/applications">Explore applications <ArrowUpRight size={16}/></Link></header>
   {loadFailed?<div className={s.errorState}><AlertCircle size={20}/><div><strong>We couldn’t load your workspaces.</strong><p>Try opening the dashboard again.</p><Link href="/dashboard">Reload dashboard</Link></div></div>:<>
   <div className={s.stats}>

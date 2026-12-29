@@ -12,7 +12,7 @@ export const dynamic="force-dynamic";
 export const metadata={title:"Manage subscription",robots:{index:false,follow:false}};
 export default async function Manage({params}:{params:Promise<{subdomain:string}>}){
  const {subdomain}=await params;const {client,user}=await customerSession();if(!user)redirect("/login?next="+encodeURIComponent("/workspace/manage/"+subdomain));
- const w=await workspaceFor(client,user.id,subdomain);if(!w)notFound();
+ const w=await workspaceFor(client,user.id,subdomain);if(!w)notFound();if(w.environment==="trial")redirect("/dashboard");
  const product=getProduct(w.product_slug);if(!product)notFound();
  const {data,error}=await client.from("workspace_payments").select("id,provider,payment_ref,currency,amount_minor,state,created_at").eq("workspace_id",w.id).order("created_at",{ascending:false}).limit(50);
  const payments=(data??[]) as Payment[];
