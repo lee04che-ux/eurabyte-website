@@ -1,11 +1,12 @@
 // Server-only live billing bridge. Deploy with a fresh production-only writer digest.
 // The raw key is never stored here or in the database.
 import {createClient} from "npm:@supabase/supabase-js@2.49.1";
+import {paypalMarketAllowed,paypalCurrencyAllowed} from "./market.mjs";
 const DIGEST="__DEPLOY_WRITER_DIGEST__";
 const reply=(data:object,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const sub=(v:unknown):v is string=>typeof v==="string"&&/^I-[A-Z0-9]{1,40}$/.test(v);
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
-const price={product_slug:"orderflow",currency:"EUR",amount_minor:4900,country:"DE"};
+const pilotPrice={product_slug:"orderflow",currency:"EUR",amount_minor:4900};
 const open=["creating","awaiting_approval","paid"];
 const excluded=new Set(["BILLING.SUBSCRIPTION.CANCELLED","BILLING.SUBSCRIPTION.EXPIRED","BILLING.SUBSCRIPTION.SUSPENDED","BILLING.SUBSCRIPTION.PAYMENT.FAILED","PAYMENT.SALE.REFUNDED","PAYMENT.SALE.REVERSED","PAYMENT.SALE.COMPLETED"]);
 const approval=(value:unknown)=>{if(typeof value!=="string"||value.length>2048)return false;try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="www.paypal.com"&&!u.port&&!u.username&&!u.password&&u.pathname==="/webapps/billing/subscriptions"}catch{return false}};
@@ -27,7 +28,7 @@ Deno.serve(async req=>{
   return q.maybeSingle();
  };
  if(p.action==="health"){
-  const {data:r,error}=await registry(price);if(error||!r)return reply({error:"Catalog unavailable"},503);
+  const {data:r,error}=await registry(pilotPrice);if(error||!r)return reply({error:"Catalog unavailable"},503);
   return reply({ok:true,environment:"live",planRegistered:true,planActive:r.active===true});
  }
  if(p.action==="lookup"){
@@ -56,34 +57,45 @@ Deno.serve(async req=>{
  const {data:{user},error:authError}=await db.auth.getUser(jwt);
  if(authError||!user||user.is_anonymous)return reply({error:"Sign in required"},401);
  const owner=user.id;
- const latest=async()=>db.from("paypal_checkout_intents").select(fields).eq("environment","live").eq("user_id",owner).eq("product_slug",price.product_slug).in("state",open).maybeSingle();
- const workspace=async()=>db.from("product_workspaces").select("subdomain,status,period_end,payment_ref").eq("environment","live").eq("user_id",owner).eq("product_slug",price.product_slug).maybeSingle();
+ const product=p.product??"orderflow"; // backward-compatible while the staged client is upgraded
+ if(typeof product!=="string"||!/^[a-z0-9-]{2,40}$/.test(product))return reply({error:"Invalid product"},400);
+ const {data:validProduct,error:productError}=await db.from("products").select("slug").eq("slug",product).maybeSingle();
+ if(productError||!validProduct)return reply({error:"Product unavailable"},404);
+ const options=async()=>{
+  const {data:prices,error:pe}=await db.from("product_prices").select("currency,amount_minor").eq("product_slug",product).eq("active",true);
+  const {data:plans,error:re}=await db.from("paypal_plan_registry").select("currency,amount_minor,provider_plan_id").eq("environment","live").eq("product_slug",product).eq("active",true);
+  if(pe||re)throw Error("Catalog unavailable");
+  return (prices??[]).filter(x=>paypalCurrencyAllowed(x.currency)&&Number.isSafeInteger(x.amount_minor)&&x.amount_minor>0&&(plans??[]).some(y=>y.currency===x.currency&&y.amount_minor===x.amount_minor));
+ };
+ const latest=async()=>db.from("paypal_checkout_intents").select(fields).eq("environment","live").eq("user_id",owner).eq("product_slug",product).in("state",open).maybeSingle();
+ const workspace=async()=>db.from("product_workspaces").select("subdomain,status,period_end,payment_ref").eq("environment","live").eq("user_id",owner).eq("product_slug",product).maybeSingle();
  if(p.action==="status"){
   let {data:i,error}=await latest();if(error)return reply({error:"Status unavailable"},503);
-  if(!i){const r=await db.from("paypal_checkout_intents").select(fields).eq("environment","live").eq("user_id",owner).eq("product_slug",price.product_slug).eq("state","closed").order("created_at",{ascending:false}).limit(1).maybeSingle();if(r.error)return reply({error:"Status unavailable"},503);i=r.data}
+  if(!i){const r=await db.from("paypal_checkout_intents").select(fields).eq("environment","live").eq("user_id",owner).eq("product_slug",product).eq("state","closed").order("created_at",{ascending:false}).limit(1).maybeSingle();if(r.error)return reply({error:"Status unavailable"},503);i=r.data}
   const {data:w,error:e}=await workspace();if(e)return reply({error:"Workspace unavailable"},503);
   const active=!!w&&w.status==="active"&&Date.parse(w.period_end)>Date.now()&&/^w-[a-f0-9]{32}$/.test(w.subdomain);
-  return reply({intent:i,workspacePath:active?"/workspace/tenant/"+w!.subdomain:null,workspaceActive:active});
+  let available;try{available=await options()}catch{return reply({error:"Catalog unavailable"},503)}
+  return reply({intent:i,workspacePath:active?"/workspace/tenant/"+w!.subdomain:null,workspaceActive:active,options:available});
  }
  if(p.action==="plan"||p.action==="reserve"){
-  // Initial live pilot is intentionally one product, one price, Germany only.
-  if(p.country!=="DE"||p.currency!=="EUR")return reply({error:"This billing market is not enabled"},403);
-  const {data:r,error}=await registry(price);if(error||!r)return reply({error:"Plan unavailable"},503);
-  const {data:current,error:err}=await db.from("product_prices").select("amount_minor,active").eq("product_slug",price.product_slug).eq("currency",price.currency).maybeSingle();
-  if(err||!current||current.active!==true||current.amount_minor!==price.amount_minor||r.active!==true)return reply({error:"Live plan is not open for checkout"},409);
+  if(!paypalMarketAllowed(p.country)||!paypalCurrencyAllowed(p.currency))return reply({error:"This billing market or currency is not enabled"},403);
+  const {data:current,error:err}=await db.from("product_prices").select("amount_minor,active").eq("product_slug",product).eq("currency",p.currency).maybeSingle();
+  if(err||!current||current.active!==true||!Number.isSafeInteger(current.amount_minor)||current.amount_minor!==p.amountMinor)return reply({error:"Price changed or is unavailable"},409);
+  const price={product_slug:product,currency:p.currency,amount_minor:current.amount_minor,country:p.country};
+  const {data:r,error}=await registry(price);if(error||!r||r.active!==true)return reply({error:"Live plan is not open for checkout"},409);
   if(p.action==="plan")return reply({registry:r});
   if(typeof p.businessName!=="string"||p.businessName.trim().length<2||p.businessName.trim().length>80||p.confirm!==true||p.providerPlanId!==r.provider_plan_id)return reply({error:"Invalid checkout confirmation"},400);
   const {data:i,error:e}=await latest();if(e)return reply({error:"Intent unavailable"},503);if(i)return reply({intent:i,created:false});
   const {data:w,error:we}=await workspace();if(we)return reply({error:"Workspace unavailable"},503);
   if(w&&w.status==="active"&&Date.parse(w.period_end)>Date.now())return reply({error:"A paid workspace is still active"},409);
-  const inserted=await db.from("paypal_checkout_intents").insert({environment:"live",user_id:owner,product_slug:price.product_slug,country:price.country,currency:price.currency,amount_minor:price.amount_minor,provider_plan_id:r.provider_plan_id,business_name:p.businessName.trim(),state:"creating"}).select(fields).single();
+  const inserted=await db.from("paypal_checkout_intents").insert({environment:"live",user_id:owner,product_slug:product,country:price.country,currency:price.currency,amount_minor:price.amount_minor,provider_plan_id:r.provider_plan_id,business_name:p.businessName.trim(),state:"creating"}).select(fields).single();
   if(inserted.error?.code==="23505"){const next=await latest();if(next.error||!next.data)return reply({error:"Checkout needs reconciliation"},409);return reply({intent:next.data,created:false})}
   if(inserted.error||!inserted.data)return reply({error:"Checkout unavailable"},503);
   return reply({intent:inserted.data,created:true});
  }
  if(p.action==="attach"){
   if(!uuid(p.id)||!sub(p.subscription)||!approval(p.approval))return reply({error:"Invalid provider details"},400);
-  const {data:i,error}=await db.from("paypal_checkout_intents").update({subscription_id:p.subscription,approval_url:p.approval,state:"awaiting_approval"}).eq("environment","live").eq("user_id",owner).eq("product_slug",price.product_slug).eq("id",p.id).eq("state","creating").is("subscription_id",null).select(fields).maybeSingle();
+  const {data:i,error}=await db.from("paypal_checkout_intents").update({subscription_id:p.subscription,approval_url:p.approval,state:"awaiting_approval"}).eq("environment","live").eq("user_id",owner).eq("product_slug",product).eq("id",p.id).eq("state","creating").is("subscription_id",null).select(fields).maybeSingle();
   if(error||!i)return reply({error:"Checkout needs reconciliation"},409);
   return reply({intent:i});
  }
