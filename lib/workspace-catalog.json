@@ -229,8 +229,58 @@
         "required": true
       },
       {
+        "key": "discountMode",
+        "label": "Discount method (default %)",
+        "options": [
+          "Percentage",
+          "Fixed"
+        ],
+        "example": "",
+        "kind": "select",
+        "required": false
+      },
+      {
+        "key": "charges",
+        "label": "Additional charges",
+        "options": [],
+        "example": "",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "taxMode",
+        "label": "Tax treatment",
+        "options": [
+          "Exclusive",
+          "Inclusive",
+          "Compound",
+          "Exempt",
+          "Zero-rated",
+          "Reverse charge"
+        ],
+        "example": "",
+        "kind": "select",
+        "required": false
+      },
+      {
+        "key": "buyerTax",
+        "label": "Customer tax ID",
+        "options": [],
+        "example": "",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "supply",
+        "label": "Place of supply",
+        "options": [],
+        "example": "",
+        "kind": "text",
+        "required": false
+      },
+      {
         "key": "discount",
-        "label": "Discount %",
+        "label": "Discount value",
         "kind": "number",
         "example": 5,
         "options": [],
@@ -1660,8 +1710,58 @@
         "options": []
       },
       {
+        "key": "discountMode",
+        "label": "Discount method (default %)",
+        "options": [
+          "Percentage",
+          "Fixed"
+        ],
+        "example": "",
+        "kind": "select",
+        "required": false
+      },
+      {
+        "key": "charges",
+        "label": "Additional charges",
+        "options": [],
+        "example": "",
+        "kind": "textarea",
+        "required": false
+      },
+      {
+        "key": "taxMode",
+        "label": "Tax treatment",
+        "options": [
+          "Exclusive",
+          "Inclusive",
+          "Compound",
+          "Exempt",
+          "Zero-rated",
+          "Reverse charge"
+        ],
+        "example": "",
+        "kind": "select",
+        "required": false
+      },
+      {
+        "key": "buyerTax",
+        "label": "Customer tax ID",
+        "options": [],
+        "example": "",
+        "kind": "text",
+        "required": false
+      },
+      {
+        "key": "supply",
+        "label": "Place of supply",
+        "options": [],
+        "example": "",
+        "kind": "text",
+        "required": false
+      },
+      {
         "key": "discount",
-        "label": "Discount %",
+        "label": "Discount value",
         "kind": "number",
         "example": 5,
         "required": true,
@@ -1914,7 +2014,7 @@
         "key": "completion",
         "label": "Completion %",
         "kind": "number",
-        "example": 60,
+        "example": 0,
         "required": true,
         "options": []
       },

@@ -13,6 +13,7 @@ export default async function Tenant({params}:{params:Promise<{subdomain:string}
  const workspace=await workspaceFor(client,user.id,subdomain,true);if(!workspace)return <main style={{maxWidth:640,margin:"12vh auto",padding:32}}><h1>Workspace access unavailable</h1><p>Sign in with the account that owns this subscription.</p><WorkspaceSignOut/></main>;
  if(!workspaceActive(workspace))return <main style={{maxWidth:640,margin:"12vh auto",padding:32}}><h1>Subscription inactive</h1><p>Contact your account owner or EURABYTE support to renew access.</p><WorkspaceSignOut/></main>;
  const module=moduleFor(workspace.product_slug);if(!module)notFound();
+ const {data:profile}=await client.from("eb_profiles").select("settings").eq("user_id",user.id).maybeSingle();
  const records=await rowsFor(client,workspace);
- return <TrialWorkspace key={workspace.id} module={module} workspace={{subdomain:workspace.subdomain,businessName:workspace.business_name,environment:workspace.environment}} initialRows={records}/>;
+ return <TrialWorkspace key={workspace.id} module={module} profile={profile?.settings||{}} workspace={{id:workspace.id,subdomain:workspace.subdomain,businessName:workspace.business_name,environment:workspace.environment}} initialRows={records}/>;
 }
