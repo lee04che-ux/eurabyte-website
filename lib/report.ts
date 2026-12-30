@@ -1,8 +1,8 @@
 import {validate,parseCSV,type Row,type Module,type Fields} from "./workspace";
 import {lineSchemaFor} from "./workspace-ui";
 export type Snapshot={name:string;title:string;color:string;logo:string;lines:string[][]};
-export function snapshot(m:Module,r:Row,p:Fields,brand:string):Snapshot{
- const {result,data}=validate(m,r.data,r.status);
+export function snapshot(m:Module,r:Row,p:Fields,brand:string,rows:Row[]=[]):Snapshot{
+ const {result,data}=validate(m,r.data,r.status,m.id==="chat"?rows:[],r.id);
  const lines:string[][]=[["Status",r.status],["Record",r.id]];
  if(data.discountMode===""&&data.discount)lines.push(["Discount method","Percentage"]);
  if(!data.taxMode&&data.tax)lines.push(["Tax treatment","Exclusive"]);
