@@ -25,7 +25,7 @@ export default function Reports({m,rows,profile,workspace}:{m:Module;rows:Row[];
  const [from,start]=useState(""),[to,end]=useState(""),[selected,choose]=useState<string[]>([]),[docs,list]=useState<Doc[]>([]),[links,update]=useState<Share[]>([]),[msg,say]=useState(""),[view,preview]=useState<Snapshot>(),[busy,lock]=useState(false),[days,expire]=useState(7),[allow,permit]=useState(false);
  const filtered=rows.filter(r=>{const d=r.data.date||r.createdAt.slice(0,10);return (!from||d>=from)&&(!to||d<=to)});
  const items=filtered.filter(r=>selected.includes(r.id));
- function make(r:Row){const doc=snapshot(m,r,profile,profile.seller||workspace?.businessName||"Sample");if(!workspace||workspace.environment.includes("sandbox"))doc.title="SAMPLE · "+doc.title;return doc}
+ function make(r:Row){const doc=snapshot(m,r,profile,profile.seller||workspace?.businessName||"Sample",rows);if(!workspace||workspace.environment.includes("sandbox"))doc.title="SAMPLE · "+doc.title;return doc}
  async function reload(){
  if(!workspace)return;
  const db=supabaseBrowser();

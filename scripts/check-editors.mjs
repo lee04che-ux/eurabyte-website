@@ -16,7 +16,7 @@ const catalog=JSON.parse(readFileSync("lib/workspace-catalog.json","utf8"))
 const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/client";import Editor from "./components/TrialWorkspace";import {modules} from "./lib/workspace";const root=createRoot(document.getElementById("app"));window.show=i=>root.render(<Editor key={i} module={modules[i]}/>);',resolveDir:process.cwd(),loader:'tsx'},jsx:'automatic',bundle:true,write:false,outfile:'app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:"links",setup(b){b.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:'export default "a"'}))}}]})
 let fails=[]
 try{
-const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812}})
+const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:320,height:740}})
 p.setDefaultTimeout(2400)
 p.on("dialog",d=>d.accept());p.on("pageerror",e=>console.log("QA_ERR",e.message.slice(0,125)))
 await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial}</style><div id="app"></div>'}))
@@ -30,6 +30,8 @@ await p.evaluate(i=>window.show(i),i)
 await p.getByRole("heading",{name:m.name,exact:true}).waitFor()
 await p.locator("#records tbody tr").nth(2).waitFor()
 step="save"
+const note=p.locator('#editor textarea').last()
+if(await note.count() && !['order','quote','billing','stock','procure','pay'].includes(m.id))await note.fill("Updated sample")
 await click("Save sample record")
 await p.locator("form [role=status]").waitFor()
 step="search"
@@ -48,6 +50,9 @@ await p.getByLabel("Record to review").waitFor({state:"attached"})
 step="documents"
 await click("Documents")
 await click("Preview / PDF")
+step="pdf"
+const [pdf]=await Promise.all([p.waitForEvent("download",{timeout:8000}),click("Download PDF")])
+if(readFileSync(await pdf.path()).subarray(0,5).toString()!=="%PDF-")throw Error("bad pdf")
 await click("Close preview")
 step="blank"
 await click("New record")

@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useState,useMemo} from "react";
 import Link from "next/link";
 import {supabaseBrowser} from "@/lib/supabaseBrowser";
 export function WorkspaceSignOut(){const [error,setError]=useState("");return <><button type="button" onClick={async()=>{try{const {error}=await supabaseBrowser().auth.signOut({scope:"local"});if(error)throw error;window.location.reload();}catch{setError("Unable to sign out. Please try again.");}}}>Sign out</button>{error&&<p role="alert">{error}</p>}</>;}
@@ -92,7 +92,27 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [search,find]=useState(""),[stage,filter]=useState(""),[dirty,mark]=useState(false);
- const visible=rows.filter(row=>(!stage||row.status===stage)&&(!search.trim()||m.fields.some(f=>f.kind!=="logo"&&String(row.data[f.key]??"").toLowerCase().includes(search.trim().toLowerCase()))));
+ const [dateOnly,onDate]=useState(""),[schedule,sortDates]=useState(false);
+ const details=useMemo(()=>new Map(rows.map(row=>{
+  const d=row.data;
+  let metrics:Result["metrics"]={},blocked=true;
+  try{const checked=validate(m,d,row.status,m.id==="chat"?rows:[],row.id).result;metrics=checked.metrics;blocked=checked.blocked}catch{return [row.id,{date:"",time:"",info:"Review saved fields"}] as const}
+  const date=String(metrics["Due date"]||d.next||d.due||d.delivery||d.valid||d.warranty||d.date||d.last||d.purchased||"");
+  const time=d.time||(["book","time","team"].includes(m.id)?d.start:"");
+  const fields:Record<string,string[]>={
+   order:["customer","currency"],quote:["customer","currency"],billing:["customer","currency"],pay:["customer","currency"],procure:["item","qty","currency"],
+   lead:["contact","owner","fit"],follow:["stage","channel"],review:["service","rating"],retain:["segment"],connect:["phone"],chat:["kind","owner"],
+   book:["resource","duration"],team:["role","end"],stock:["item","location"],insight:["currency"],web:["owner"],social:["channel"],voice:["urgency","owner"],
+   expense:["employee","category","currency"],project:["project","task","owner"],asset:["asset","location","owner"],service:["customer","priority","assignee"],time:["employee","project","end"]
+  };
+  const extra:Record<string,string>={order:"Issues",pay:"Balance "+d.currency,procure:"Lowest landed cost "+d.currency,lead:"Priority /100",chat:"FAQ matches",stock:"Available",insight:"Margin %",web:"Severity",expense:"Requested",project:"Completion %",asset:"Warranty",service:"Days overdue",time:"Net minutes"};
+  const metric=extra[m.id];
+  const info=[date,time,...(fields[m.id]||[]).map(k=>k==="duration"?d.duration+" min":k==="end"?"until "+d.end:d[k]),metric&&metrics[metric]!=null?metric+" "+metrics[metric]:"",d.permission?(blocked?"Contact suppressed":"Eligible for review"):""].filter(Boolean).join(" · ");
+  return [row.id,{date,time,info}] as const
+ })),[m,rows]);
+ const hasDates=m.fields.some(f=>f.kind==="date");
+ const visible=rows.filter(row=>(!dateOnly||details.get(row.id)?.date===dateOnly)&&(!stage||row.status===stage)&&(!search.trim()||m.fields.some(f=>f.kind!=="logo"&&String(row.data[f.key]??"").toLowerCase().includes(search.trim().toLowerCase()))));
+ if(schedule)visible.sort((a,b)=>{const key=(r:Row)=>{const d=details.get(r.id);return (d?.date||"9999")+(d?.time||"")};return key(a).localeCompare(key(b))});
  function discard(){return !dirty||window.confirm("Discard unsaved edits to this record?")}
  function go(id:string){requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}))}
  const [busy,setBusy]=useState(false);
@@ -142,7 +162,7 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
     const response=await res.json();if(!res.ok)throw Error(response.error||"Could not save record.");
     next=response.row;setResult(response.result);setNotice("Record saved securely to your workspace.");
    }else setNotice("Record saved in this sample session.");
-   mark(false);find("");filter("");setRows(prev=>[next,...prev.filter(r=>r.id!==id)]);setEditing(id);
+   mark(false);find("");filter("");onDate("");setRows(prev=>[next,...prev.filter(r=>r.id!==id)]);setEditing(id);
   }else setNotice("Checks completed.");go("results");
  }catch(e){setError(e instanceof Error?e.message:"Check your input.");setResult(null);setNotice("");}finally{setBusy(false)}}
  async function remove(row:Row){if(busy)return;if(!window.confirm("Remove this record and any changes to it?"))return;setError("");try{if(workspace){setBusy(true);const res=await fetch("/api/workspaces/"+workspace.subdomain+"/records",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:row.id})});const d=await res.json();if(!res.ok)throw Error(d.error||"Could not remove record.");}setRows(prev=>prev.filter(r=>r.id!==row.id));if(editing===row.id)clear();setNotice(workspace?"Record removed.":"Sample record removed.");}catch(e){setError(e instanceof Error?e.message:"Could not remove record.");}finally{setBusy(false)}}
@@ -180,17 +200,19 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
  <div className={s.layout} id="editor" style={{scrollMarginTop:96}}><section className={s.card}><div className={s.cardHead}><h2>{editing?(live?"Edit record":"Edit sample record"):(live?"New record":"New sample record")}</h2><button className={s.secondary} onClick={()=>{if(discard()){clear();go("editor")}}} disabled={busy}><Plus size={16}/> New record</button></div>
    <p className={s.guide}>{m.guide}</p><form className={s.form} onSubmit={e=>{e.preventDefault();checked(true);}}>
    {m.fields.map(f=>{const schema=lineSchemaFor(m.id,f.key);if(schema)return <LineItemEditor key={f.key} label={f.label} schema={schema} value={data[f.key]??""} onChange={v=>change(f.key,v)} disabled={busy} required={f.required}/>;if(f.kind==="logo")return <BusinessLogoField key={f.key} value={data[f.key]??""} onChange={v=>change(f.key,v)} disabled={busy}/>;return <label className={f.kind==="textarea"?s.wide:undefined} key={f.key}>{f.label}{f.required?" *":""}{f.kind==="textarea"?<textarea disabled={busy} value={data[f.key]??""} rows={4} required={f.required} onChange={e=>change(f.key,e.target.value)}/>:f.kind==="select"?<select disabled={busy} value={data[f.key]??(f.key==="currency"?"INR":"")} required={f.required} onChange={e=>change(f.key,e.target.value)}>{f.key==="permission"&&<option value="">Choose permission</option>}{!f.required&&<option value="">None</option>}{f.options.map(o=><option key={o}>{o}</option>)}</select>:<input disabled={busy} type={f.kind==="number"?"number":f.kind} step={f.kind==="number"?"any":undefined} value={data[f.key]??""} required={f.required} onChange={e=>change(f.key,e.target.value)}/>}</label>})}
-   <label>Status<select disabled={busy} value={status} onChange={e=>{mark(true);setStatus(e.target.value);setResult(null);setNotice("");}}>{m.statuses.map(st=><option key={st}>{st}</option>)}</select></label>
+   <label>Status<select disabled={busy} value={status} onChange={e=>{mark(true);setStatus(e.target.value);setResult(null);setError("");setNotice("");}}>{m.statuses.map(st=><option key={st}>{st}</option>)}</select></label>
    <div className={s.actions}><button type="button" className={s.secondary} onClick={()=>checked(false)} disabled={busy}>Calculate / check</button><button className={s.primary} type="submit" disabled={busy}>{busy?"Saving…":live?"Save record":"Save sample record"}</button></div>
    {error&&<p className={s.error} role="alert">{error}</p>}{notice&&<p className={s.success} role="status"><CheckCircle2 size={16}/>{notice}</p>}
    </form></section><aside id="results" style={{scrollMarginTop:96}} className={s.card}><h2>Calculated results</h2>
- {notice&&<p className={s.success}>{notice}</p>}{result?<><div className={s.metrics}>{Object.entries(result.metrics).map(([k,v])=><div key={k}><small>{k}</small><strong>{String(v)}</strong></div>)}</div><p className={result.blocked?s.error:s.guide}>{result.action}</p>{result.detail.length>0&&<div className={s.tableScroll}><table><thead><tr>{(detailColumns[m.id]??[]).map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{result.detail.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j}>{String(value)}</td>)}</tr>)}</tbody></table></div>}{result.draft&&<><h3>Draft for review</h3><p className={s.draft}>{result.draft}</p><button className={s.secondary} onClick={async()=>{try{await navigator.clipboard.writeText(result.draft);setNotice("Draft copied.")}catch{setNotice("Select the draft text to copy it.")}}}>Copy draft</button></>}</>:<p className={s.guide}>Run the checks to see calculations, workflow results and next steps.</p>}<h3>Integration scope</h3><p className={s.guide}>{m.external}</p></aside></div>
+ {notice&&<p className={s.success}>{notice}</p>}{result?<><div className={s.metrics}>{Object.entries(result.metrics).map(([k,v])=><div key={k}><small>{k}</small><strong>{String(v)}</strong></div>)}</div><p className={result.blocked?s.error:s.guide}>{result.action}</p>{result.detail.length>0&&<div className={s.tableScroll}><table><thead><tr>{(detailColumns[m.id]??[]).map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{result.detail.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j}>{String(value)}</td>)}</tr>)}</tbody></table></div>}{result.draft&&<><h3>Draft for review</h3><p className={s.draft}>{result.draft}</p><button className={s.secondary} onClick={async()=>{try{await navigator.clipboard.writeText(result.draft);setNotice("Draft copied.")}catch{setNotice("Select the draft text to copy it.")}}}>Copy draft</button>
+ {m.id==="connect"&&!result.blocked&&data.permission==="Yes"&&<a className={s.secondary} rel="noopener noreferrer" target="_blank" href={"https://wa.me/"+data.phone.trim()+"?text="+encodeURIComponent(result.draft)}>Review in WhatsApp ↗</a>}</>}</>:<p className={s.guide}>Run the checks to see calculations, workflow results and next steps.</p>}{m.id==="web"&&result&&/^https?:\/\//i.test(data.site.trim())&&<a className={s.secondary} href={data.site.trim()} rel="noopener noreferrer" target="_blank">Open website ↗</a>}<h3>Integration scope</h3><p className={s.guide}>{m.external}</p></aside></div>
   {(m.id==="billing"||m.id==="quote")&&result&&<InvoiceDocument kind={m.id==="quote"?"quote":"invoice"} data={data} result={result} status={status} sample={!workspace||workspace.environment.includes("sandbox")}/>}
-  <section id="records" style={{scrollMarginTop:96}} className={s.card}><div className={s.cardHead}><h2>{live?"Saved records":"Sample records"} ({rows.length})</h2>{!live&&<button className={s.secondary} onClick={()=>{if(!discard())return;setRows(sampleRows(m));clear();find("");filter("");}}><RotateCcw size={16}/> Reset examples</button>}</div><div className={s.shortcuts}>
+  <section id="records" style={{scrollMarginTop:96}} className={s.card}><div className={s.cardHead}><h2>{live?"Saved records":"Sample records"} ({rows.length})</h2>{!live&&<button className={s.secondary} onClick={()=>{if(!discard())return;setRows(sampleRows(m));clear();find("");filter("");onDate("");}}><RotateCcw size={16}/> Reset examples</button>}</div><div className={s.shortcuts}>
  <input type="search" aria-label="Search records" placeholder="Search records" value={search} onChange={e=>find(e.target.value)}/>
  <select aria-label="Filter status" value={stage} onChange={e=>filter(e.target.value)}><option value="">All statuses</option>{m.statuses.map(st=><option key={st}>{st}</option>)}</select>
  <span aria-live="polite">{visible.length} of {rows.length} records</span>
- {(stage||search)&&<button onClick={()=>{find("");filter("")}}>Clear filters</button>}</div>
- <div className={s.tableScroll}><table className={s.records}><thead><tr><th>Record</th><th>Status</th><th>Action</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td>{row.data[m.summary]}<small>{[row.data.customer,row.data.owner,row.data.date||row.data.due||row.data.next].filter(v=>v&&v!==row.data[m.summary]).join(" · ")}</small></td><td>{row.status}</td><td><button className={s.rowButton} onClick={()=>open(row)} disabled={busy}>Edit</button><button className={s.rowButton} onClick={()=>remove(row)} disabled={busy}>Remove</button></td></tr>)}</tbody></table></div>{rows.length===0&&<p className={s.guide}>{live?"No saved records yet. Add your first record using the editor.":"No sample records. Add one using the editor."}</p>}</section>
+ {hasDates&&<><label>Calendar day <input type="date" value={dateOnly} onChange={e=>{onDate(e.target.value);sortDates(true)}}/></label><button aria-pressed={schedule} onClick={()=>sortDates(!schedule)}>{schedule?"Show recent edits":"Sort by date"}</button></>}
+ {(stage||search||dateOnly)&&<button onClick={()=>{find("");filter("");onDate("")}}>Clear filters</button>}</div>
+ <div className={s.tableScroll}><table className={s.records}><thead><tr><th>Record</th><th>Status</th><th>Action</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td>{row.data[m.summary]}<small>{details.get(row.id)?.info}</small></td><td>{row.status}</td><td><button className={s.rowButton} onClick={()=>open(row)} disabled={busy}>Edit</button><button className={s.rowButton} onClick={()=>remove(row)} disabled={busy}>Remove</button></td></tr>)}</tbody></table></div>{rows.length===0&&<p className={s.guide}>{live?"No saved records yet. Add your first record using the editor.":"No sample records. Add one using the editor."}</p>}</section>
  </div></main>
 }
