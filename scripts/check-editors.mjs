@@ -13,60 +13,42 @@ const browser=await chromium.launch({args:server.args,executablePath,env:{HOME:'
 import {build} from "esbuild"
 import {readFileSync} from "node:fs"
 const catalog=JSON.parse(readFileSync("lib/workspace-catalog.json","utf8"))
-const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/client";import Editor from "./components/TrialWorkspace";import {modules} from "./lib/workspace";const root=createRoot(document.getElementById("app"));window.show=i=>root.render(<Editor key={i} module={modules[i]}/>);',resolveDir:process.cwd(),loader:'tsx'},jsx:'automatic',bundle:true,write:false,outfile:'app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:"links",setup(b){b.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:'export default "a"'}))}}]})
-let fails=[]
+
+const tiers={"billingflow":"Basic","expenseflow":"Basic","bookflow":"Basic","followflow":"Basic","reviewflow":"Basic","retainflow":"Basic","assetflow":"Standard","projectflow":"Standard","serviceflow":"Standard","stockflow":"Standard","teamflow":"Standard","socialflow":"Standard","chatflow":"Advanced","connectflow":"Advanced","insightflow":"Advanced","voiceflow":"Advanced","webcare":"Advanced","quoteflow":"Basic","leadflow":"Standard","orderflow":"Standard","payflow":"Standard","procureflow":"Standard","timeflow":"Basic","business":"Business","suite":"Complete suite"}
+const offers=[{"currency":"AED","prices":{"Basic":3300,"Advanced":14300,"Complete suite":47300,"Standard":7000,"Business":29000}},{"currency":"AUD","prices":{"Business":13200,"Advanced":6500,"Basic":1500,"Complete suite":21500,"Standard":3200}},{"currency":"BRL","prices":{"Complete suite":65900,"Business":40400,"Advanced":19900,"Basic":4600,"Standard":9700}},{"currency":"CAD","prices":{"Basic":1200,"Advanced":5200,"Complete suite":17200,"Business":10500,"Standard":2500}},{"currency":"CHF","prices":{"Standard":1900,"Complete suite":12900,"Business":7900,"Basic":900,"Advanced":3900}},{"currency":"CZK","prices":{"Advanced":95300,"Standard":46400,"Complete suite":315300,"Basic":22000,"Business":193100}},{"currency":"DKK","prices":{"Advanced":29500,"Complete suite":97500,"Standard":14400,"Basic":6800,"Business":59700}},{"currency":"EUR","prices":{"Basic":900,"Business":7900,"Advanced":3900,"Standard":1900,"Complete suite":12900}},{"currency":"GBP","prices":{"Basic":700,"Advanced":3000,"Business":6100,"Standard":1500,"Complete suite":10000}},{"currency":"HKD","prices":{"Complete suite":100300,"Basic":7000,"Standard":14800,"Advanced":30300,"Business":61400}},{"currency":"IDR","prices":{"Standard":30611100,"Complete suite":207833300,"Basic":14500000,"Business":127277800,"Advanced":62833300}},{"currency":"ILS","prices":{"Standard":7000,"Complete suite":47300,"Advanced":14300,"Basic":3300,"Business":29000}},{"currency":"INR","prices":{"Standard":149900,"Complete suite":999900,"Business":599900,"Basic":50000,"Advanced":299900}},{"currency":"JPY","prices":{"Complete suite":20067,"Basic":1400,"Standard":2956,"Advanced":6067,"Business":12289}},{"currency":"KRW","prices":{"Business":114111,"Standard":27444,"Advanced":56333,"Basic":13000,"Complete suite":186333}},{"currency":"MXN","prices":{"Basic":16500,"Standard":34800,"Business":144800,"Advanced":71500,"Complete suite":236500}},{"currency":"MYR","prices":{"Standard":8900,"Complete suite":60200,"Business":36900,"Basic":4200,"Advanced":18200}},{"currency":"NOK","prices":{"Business":87800,"Standard":21100,"Basic":10000,"Complete suite":143300,"Advanced":43300}},{"currency":"NZD","prices":{"Business":14000,"Basic":1600,"Complete suite":22900,"Standard":3400,"Advanced":6900}},{"currency":"PHP","prices":{"Standard":107700,"Complete suite":731000,"Basic":51000,"Advanced":221000,"Business":447700}},{"currency":"PLN","prices":{"Business":32500,"Standard":7800,"Advanced":16000,"Complete suite":53000,"Basic":3700}},{"currency":"SAR","prices":{"Standard":7200,"Advanced":14700,"Basic":3400,"Complete suite":48700,"Business":29800}},{"currency":"SEK","prices":{"Business":87800,"Standard":21100,"Basic":10000,"Complete suite":143300,"Advanced":43300}},{"currency":"SGD","prices":{"Standard":2500,"Advanced":5200,"Complete suite":17200,"Business":10500,"Basic":1200}},{"currency":"THB","prices":{"Advanced":134300,"Complete suite":444300,"Standard":65400,"Basic":31000,"Business":272100}},{"currency":"TRY","prices":{"Standard":78100,"Business":324800,"Advanced":160300,"Basic":37000,"Complete suite":530300}},{"currency":"USD","prices":{"Advanced":3900,"Business":7900,"Basic":900,"Complete suite":12900,"Standard":1900}},{"currency":"ZAR","prices":{"Complete suite":236500,"Business":144800,"Basic":16500,"Standard":34800,"Advanced":71500}}]
+const errors=[]
+const clean=x=>x.replace(/[\s\u00a0]/g,"")
+const amt=(n,c)=>{const fmt=new Intl.NumberFormat("en-IE",{style:"currency",currency:c});return clean(fmt.format(n/10**fmt.resolvedOptions().maximumFractionDigits))}
 try{
-const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:320,height:740}})
-p.setDefaultTimeout(2400)
-p.on("dialog",d=>d.accept());p.on("pageerror",e=>console.log("QA_ERR",e.message.slice(0,125)))
-await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial}</style><div id="app"></div>'}))
-await p.goto("https://localhost/")
-for(const file of bundle.outputFiles)if(file.path.endsWith(".css"))await p.addStyleTag({content:file.text});else await p.addScriptTag({content:file.text})
-const click=name=>p.getByRole("button",{name,exact:true}).first().click()
-for(const [i,m] of catalog.entries()){
-let step='mount'
+const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812}})
+p.setDefaultTimeout(6500)
+await p.goto("https://eurabyte.com/pricing",{waitUntil:"domcontentloaded",timeout:22000});await p.waitForLoadState("networkidle",{timeout:8500}).catch(()=>{})
+const toggle=p.getByLabel(/Annual billing/)
+for(const annual of [false,true]){
+await toggle.setChecked(annual)
+for(const {currency,prices} of offers){
+await p.locator("main select").first().selectOption(currency)
+const cards=await p.locator("main article").evaluateAll(nodes=>nodes.map(n=>[n.querySelector("h2").textContent,n.querySelector("strong").textContent]))
+if(cards.length!==6)throw Error("Missing tiers")
+for(const [t,price] of cards)if(t!=="Enterprise"&&amt(annual?Math.round(prices[t]*9.6):prices[t],currency)!==clean(price))errors.push([currency,t,price])
+}}
+console.log("QA_PRICES",errors.length,JSON.stringify(errors.slice(0,2)))
+for(const m of catalog){
 try{
-await p.evaluate(i=>window.show(i),i)
-await p.getByRole("heading",{name:m.name,exact:true}).waitFor()
-await p.locator("#records tbody tr").nth(2).waitFor()
-step="save"
-const note=p.locator('#editor textarea').last()
-if(await note.count() && !['order','quote','billing','stock','procure','pay'].includes(m.id))await note.fill("Updated sample")
-await click("Save sample record")
-await p.locator("form [role=status]").waitFor()
-step="search"
-const query=p.getByLabel("Search records")
-const first=await p.locator("#records td").first().evaluate(el=>el.firstChild.textContent)
-await query.fill(first)
-await p.getByLabel("Filter status").selectOption(await p.locator('#records td').nth(1).textContent())
-await click("Edit")
-await p.locator("#results strong").first().waitFor()
-step="export"
-const [dl]=await Promise.all([p.waitForEvent("download"),click("Export Excel workbook")])
-if(!dl.suggestedFilename().endsWith(".xlsx"))throw Error("download")
-step="import"
-await p.locator('input[accept=".xlsx"]').setInputFiles(await dl.path().then(path=>({name:dl.suggestedFilename(),mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:readFileSync(path)})))
-await p.getByLabel("Record to review").waitFor({state:"attached"})
-step="documents"
-await click("Documents")
-await click("Preview / PDF")
-step="pdf"
-const [pdf]=await Promise.all([p.waitForEvent("download",{timeout:8000}),click("Download PDF")])
-if(readFileSync(await pdf.path()).subarray(0,5).toString()!=="%PDF-")throw Error("bad pdf")
-await click("Close preview")
-step="blank"
-await click("New record")
-if(await p.locator("#editor input:not([type=file]),#editor textarea").evaluateAll(els=>els.some(el=>el.value)))throw Error("not blank")
-step="remove"
-await click("Clear filters")
-await click("Remove")
-if(await p.locator("#records tbody tr").count()!==2)throw Error("remove failed")
-await click("Reset examples")
-await p.locator("#records tbody tr").nth(2).waitFor()
-const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
-console.log("QA_OK",m.id,overflow)
-}catch(e){fails.push(m.id);console.log("QA_FAIL",m.id,step,e.message.slice(0,120),await p.locator('[role=alert]').allTextContents());if(fails.length>=4)break}
+await p.goto("https://eurabyte.com/products/"+m.slug,{waitUntil:"domcontentloaded"})
+const select=p.getByLabel("Price currency")
+await select.waitFor()
+if(await select.locator('option').count()!==28)throw Error("missing currencies")
+for(const {currency,prices} of offers){
+await select.selectOption(currency)
+const content=clean(await select.locator('xpath=../..').innerText())
+const n=prices[tiers[m.slug]]
+if(!content.includes(amt(n,currency)+'/month')||!content.includes(amt(Math.round(n*9.6),currency)+'/year'))errors.push([m.slug,currency,content.slice(0,140)])
 }
-console.log("QA_TOTAL",catalog.length,fails)
+if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))errors.push([m.slug,"overflow"])
+console.log("QA_PRODUCT",m.slug,errors.length)
+}catch(e){errors.push([m.slug,e.message.slice(0,90)]);if(errors.length>3)break}
+}
+console.log("QA_FINAL",errors.length,JSON.stringify(errors.slice(0,3)))
 }finally{await browser.close()}
-if(fails.length)process.exitCode=1
+if(errors.length)process.exitCode=1

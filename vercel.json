@@ -1,0 +1,1 @@
+{"buildCommand":"node scripts/check-editors.mjs && mkdir -p qa-output && echo 'EURABYTE pricing checks complete' > qa-output/index.html","outputDirectory":"qa-output","framework":null}
