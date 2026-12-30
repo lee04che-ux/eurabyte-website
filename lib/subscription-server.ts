@@ -37,3 +37,9 @@ export function isSameOrigin(request:Request){
  const expected=label?"https://"+tenantHostname({subdomain:label}):url.origin;
  return !!origin&&origin===expected&&request.headers.get("content-type")?.toLowerCase().includes("application/json");
 }
+
+export async function trialsFor(client:CustomerClient,userId:string){
+ const {data,error}=await client.from("product_workspaces").select("*").eq("user_id",userId).eq("environment","trial").order("created_at",{ascending:false});
+ if(error)throw Error("Could not load trials.");
+ return (data??[]) as Workspace[];
+}

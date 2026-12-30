@@ -30,3 +30,19 @@
  .metrics{grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr))}
 }
 @media screen and (max-width:359px){.lineTable tr{grid-template-columns:minmax(0,1fr)}}
+.shortcuts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:12px 0}
+.shortcuts :is(input,select,button,a){border:1px solid #cedae6;border-radius:10px;padding:10px 14px;min-height:44px;background:white;color:#164d78;max-width:100%;font-weight:600}
+.shortcuts :is(input,select){font-size:16px;min-width:0;font-weight:400}
+.shortcuts input{flex:1 1 210px}
+.shortcuts button:hover,.shortcuts a:hover{background:#edf6ff}
+.records small{display:block;color:#536574;margin-top:4px}
+.records td{overflow-wrap:anywhere}
+.records button{min-height:44px;padding:8px 12px}
+@media(max-width:640px){
+.tableScroll .records,.records tbody{display:block;min-width:0;width:100%}
+.records thead{display:none}
+.records tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid #dae4ed;padding:10px 0}
+.records tr td{padding:4px;border:0;white-space:normal}
+.records td:last-child{grid-column:1/-1}
+.records td:nth-child(2){max-width:120px;color:#285b80}
+}
