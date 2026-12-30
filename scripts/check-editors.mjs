@@ -13,7 +13,7 @@ const browser=await chromium.launch({args:server.args,executablePath,env:{HOME:'
 import {build} from "esbuild"
 import {readFileSync} from "node:fs"
 const catalog=JSON.parse(readFileSync("lib/workspace-catalog.json","utf8"))
-const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/client";import Editor from "./components/TrialWorkspace";import {modules} from "./lib/workspace";const root=createRoot(document.getElementById("app"));window.show=i=>root.render(<Editor key={i} module={modules[i]}/>);',resolveDir:process.cwd(),loader:'tsx'},jsx:'automatic',bundle:true,write:false,outfile:'app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:"links",setup(b){b.onResolve({filter:/^next\\/link$/},()=>({path:"link",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:'export default "a"'}))}}]})
+const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/client";import Editor from "./components/TrialWorkspace";import {modules} from "./lib/workspace";const root=createRoot(document.getElementById("app"));window.show=i=>root.render(<Editor key={i} module={modules[i]}/>);',resolveDir:process.cwd(),loader:'tsx'},jsx:'automatic',bundle:true,write:false,outfile:'app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:"links",setup(b){b.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:'export default "a"'}))}}]})
 let fails=[]
 try{
 const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812}})
