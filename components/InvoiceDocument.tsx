@@ -2,7 +2,8 @@ import {parseCSV} from "@/lib/workspace";
 import type {Fields,Result} from "@/lib/workspace";
 import PrintButton from "./PrintButton";
 import s from "./InvoiceDocument.module.css";
-const currency=(n:unknown,c:string)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:c}).format(Number(n));
+import {minorUnitDigits} from "@/lib/money-format.mjs";
+const currency=(n:unknown,c:string)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:c,minimumFractionDigits:minorUnitDigits(c),maximumFractionDigits:minorUnitDigits(c)}).format(Number(n));
 export default function InvoiceDocument({data,result,status,sample,kind="invoice"}:{data:Fields;result:Result;status:string;sample:boolean;kind?:"invoice"|"quote"}){
  const fmt=(v:unknown)=>currency(v,data.currency||"INR");const quote=kind==="quote";
  return <section className={s.shell} data-print-document aria-label={quote?"Printable quotation":"Printable invoice"}>
