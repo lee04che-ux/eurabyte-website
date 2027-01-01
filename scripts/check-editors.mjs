@@ -13,17 +13,17 @@ const browser=await chromium.launch({args:server.args,executablePath,env:{HOME:'
 import {build} from "esbuild"
 import {readFileSync} from "node:fs"
 const catalog=JSON.parse(readFileSync("lib/workspace-catalog.json","utf8"))
-const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/client";import Editor from "./components/TrialWorkspace";import {modules} from "./lib/workspace";const root=createRoot(document.getElementById("app"));window.show=(i,rows=[],v=0)=>root.render(<Editor key={i+"-"+v} module={modules[i]} workspace={{id:"test",environment:"trial",businessName:"Local QA",subdomain:"isolated"}} initialRows={rows}/>);',resolveDir:process.cwd(),loader:'tsx'},jsx:'automatic',bundle:true,write:false,outfile:'app.js',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:"links",setup(b){b.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:'export default "a"'}))}}]})
+const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/client";import Editor from "./components/TrialWorkspace";import {modules} from "./lib/workspace";const root=createRoot(document.getElementById("app"));window.show=(i,rows=[],v=0)=>root.render(<Editor key={i+"-"+v} module={modules[i]} workspace={{id:"test",environment:"trial",businessName:"Local QA",subdomain:"isolated"}} initialRows={rows}/>);',resolveDir:process.cwd(),loader:'tsx'},jsx:'automatic',bundle:true,write:false,outfile:'app.js',define:{'process.env.NEXT_PUBLIC_SUPABASE_URL':'"https://localhost"','process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY':'"test-only"','process.env.NODE_ENV':'"production"'},plugins:[{name:"links",setup(b){b.onResolve({filter:/^next\/link$/},()=>({path:"link",namespace:"stub"}));b.onLoad({filter:/.*/,namespace:"stub"},()=>({contents:'export default "a"'}))}}]})
 let fails=[]
 try{
 const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:320,height:740}})
-p.setDefaultTimeout(2400)
+p.setDefaultTimeout(1700)
 p.on("dialog",d=>d.accept());p.on("pageerror",e=>console.log("QA_ERR",e.message.slice(0,125)))
 await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial}</style><div id="app"></div>'}))
 await p.goto("https://localhost/")
 for(const file of bundle.outputFiles)if(file.path.endsWith(".css"))await p.addStyleTag({content:file.text});else await p.addScriptTag({content:file.text})
 const click=name=>p.getByRole("button",{name,exact:true}).first().click()
-let records=[]
+await p.route('**/rest/v1/**',r=>r.fulfill({json:[]}));let records=[]
 await p.route("**/api/workspaces/isolated/records",async route=>{
 const b=route.request().postDataJSON(),now=new Date().toISOString()
 const row={...b,updatedAt:now,createdAt:now}
@@ -89,7 +89,7 @@ await p.locator("#records tbody tr").waitFor({state:"detached"})
 const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
 if(overflow>1)throw Error("overflow "+overflow)
 console.log("QA_OK",m.id)
-}catch(e){fails.push(m.id);console.log("QA_FAIL",m.id,step,e.message.slice(0,130),await p.locator("form [role=alert]").allTextContents())}
+}catch(e){fails.push(m.id);console.log("QA_FAIL",m.id,step,e.message.slice(0,130),await p.locator("form [role=alert]").allTextContents());if(fails.length>3)break}
 }
 console.log("QA_TOTAL",catalog.length,fails)
 }finally{await browser.close()}
