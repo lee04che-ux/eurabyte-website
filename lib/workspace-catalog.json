@@ -1013,7 +1013,7 @@
       "Archived"
     ],
     "summary": "subject",
-    "guide": "Create FAQ records, approve them, and look up an answer using the ticket question. Unmatched tickets are escalated.",
+    "guide": "Create FAQ records, approve them, and look up an answer using the ticket question. Mark unmatched tickets as Escalated for manual follow-up.",
     "external": "Rule-based knowledge lookup, no LLM or public chatbot endpoint.",
     "slug": "chatflow"
   },
@@ -1081,7 +1081,7 @@
       "No show"
     ],
     "summary": "customer",
-    "guide": "Calendar view lists active bookings. A reservation conflicts if the same resource already occupies overlapping time.",
+    "guide": "Filter bookings by date or open the upcoming bookings list. A reservation conflicts if the same resource already occupies overlapping time.",
     "external": "No external calendar sync or automated reminders.",
     "slug": "bookflow"
   },
