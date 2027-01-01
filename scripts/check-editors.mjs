@@ -23,12 +23,14 @@ try{
 const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812}})
 p.setDefaultTimeout(6500)
 await p.goto("https://eurabyte.com/pricing",{waitUntil:"domcontentloaded",timeout:22000});await p.waitForLoadState("networkidle",{timeout:8500}).catch(()=>{})
+await p.reload({waitUntil:"networkidle",timeout:25000})
 const choices=p.locator('main fieldset input[type=checkbox]')
 if(await choices.count()!==23)throw Error('Missing products')
 for(const plan of ["Basic","Advanced"]){
 const ids=catalog.map((m,i)=>tiers[m.slug]===plan?i:-1).filter(i=>i>=0).slice(0,5)
 for(const i of ids)await choices.nth(i).check()
-const compare=clean(await p.locator('main fieldset [role=status]').innerText())
+console.log("QA_SELECTION",plan,await p.locator("main fieldset legend").innerText(),await p.locator("main fieldset label").first().innerText())
+const compare=clean(await p.locator('main fieldset [role=status]').innerText().catch(()=> 'no comparison'))
 if(!compare.includes(plan==="Basic"?"Individualplanssave₹3,499.00":"Businesssaves₹8,996.00"))errors.push([plan,compare])
 for(const i of ids)await choices.nth(i).uncheck()
 }
