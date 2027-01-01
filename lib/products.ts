@@ -280,7 +280,7 @@ export const products = [
       "Escalate when uncertain"
     ],
     "capabilities": [
-      "Create FAQ records, approve them, and look up an answer using the ticket question. Unmatched tickets are escalated."
+      "Create FAQ records, approve them, and look up an answer using the ticket question. Mark unmatched tickets as Escalated for manual follow-up."
     ],
     "integration": "Rule-based knowledge lookup, no LLM or public chatbot endpoint.",
     "metrics": [
@@ -308,7 +308,7 @@ export const products = [
       "Confirm booking"
     ],
     "capabilities": [
-      "Calendar view lists active bookings. A reservation conflicts if the same resource already occupies overlapping time."
+      "Filter bookings by date or open the upcoming bookings list. A reservation conflicts if the same resource already occupies overlapping time."
     ],
     "integration": "No external calendar sync or automated reminders.",
     "metrics": [

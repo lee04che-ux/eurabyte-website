@@ -99,6 +99,11 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
  const [notice,setNotice]=useState("");
  const [search,find]=useState(""),[stage,filter]=useState(""),[dirty,mark]=useState(false);
  const [dateOnly,onDate]=useState(""),[schedule,sortDates]=useState(false);
+ const sales=useMemo(()=>{
+ const totals=new Map<string,number>();
+ if(m.id==="insight")for(const row of rows){const c=row.data.currency||"INR";totals.set(c,(totals.get(c)||0)+Number(row.data.sales))}
+ return Array.from(totals,([currency,total])=>currency+" "+total.toLocaleString("en-IN",{maximumFractionDigits:2})).join(" · ");
+ },[m.id,rows]);
  const [heading,noun,queueName,needsWork]=tasks[m.id];
  const [focusOnly,focus]=useState(false);
  const day=today();
@@ -199,7 +204,7 @@ export default function TrialWorkspace({module:m,workspace,profile={},initialRow
   <section className={s.board} aria-label={heading}>
    <div className={s.cardHead}><h2>{heading}</h2>
    <button className={s.primary} disabled={busy} onClick={()=>{if(discard()){clear();go("editor")}}}><Plus size={16}/>New {noun}</button></div>
-   <div className={s.queueTabs}>
+   {sales&&<p>Sales across recorded periods · {sales}</p>}<div className={s.queueTabs}>
     <button onClick={()=>showList(true)}>{queueName} <b>{queue.length}</b></button>
     <button onClick={()=>showList(false)}>All records <b>{rows.length}</b></button>
    </div>

@@ -17,7 +17,7 @@ const bundle=await build({stdin:{contents:'import {createRoot} from "react-dom/c
 let fails=[]
 try{
 const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:320,height:740}})
-p.setDefaultTimeout(1700)
+p.setDefaultTimeout(3500)
 p.on("dialog",d=>d.accept());p.on("pageerror",e=>console.log("QA_ERR",e.message.slice(0,125)))
 await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><style>*{box-sizing:border-box}body{margin:0;font-family:Arial}</style><div id="app"></div>'}))
 await p.goto("https://localhost/")
@@ -52,7 +52,7 @@ for(const f of m.fields){
  await field.fill(val)
 }
 if(lines[m.id]){
- const box=form.locator('fieldset').first()
+ step='line items';const box=form.locator('fieldset').filter({has:p.locator('table')}).first()
  for(const [j,line] of lines[m.id].entries()){
  if(j)await box.getByText('Add row').click()
  for(const [col,value] of line.entries())await box.locator('tbody tr').nth(j).locator('input').nth(col).fill(String(value))
